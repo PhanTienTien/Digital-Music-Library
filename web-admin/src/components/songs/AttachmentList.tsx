@@ -18,8 +18,6 @@ const TYPE_OPTIONS = [
   { value: 'AUDIO_MP3', label: 'Audio MP3' },
 ]
 
-const BACKEND_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api').replace('/api', '')
-
 function fmt(bytes: number | null) {
   if (!bytes) return ''
   return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${(bytes / 1024).toFixed(0)} KB`
@@ -42,7 +40,25 @@ export function AttachmentList({ songId, attachments, onChanged }: AttachmentLis
 
   const [activeAudio, setActiveAudio] = useState<{ id: number; blobUrl: string; label: string } | null>(null)
   const [loadingAudioId, setLoadingAudioId] = useState<number | null>(null)
+  const [loadingPdfId, setLoadingPdfId] = useState<number | null>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
+
+  const handleOpenPdf = async (a: Attachment) => {
+    setLoadingPdfId(a.id)
+    try {
+      const path = a.url.replace(/^\/api/, '')
+      const res = await client.get<Blob>(path, { responseType: 'blob' })
+      const blobUrl = URL.createObjectURL(res.data)
+      const win = window.open(blobUrl, '_blank')
+      // Revoke sau 15s — đủ để tab mới load xong PDF
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 15000)
+      if (!win) alert('Trình duyệt chặn popup. Vui lòng cho phép popup từ trang này.')
+    } catch {
+      alert('Không thể mở file PDF.')
+    } finally {
+      setLoadingPdfId(null)
+    }
+  }
 
   // Revoke blob URL on change or unmount to prevent memory leaks
   useEffect(() => {
@@ -134,10 +150,16 @@ export function AttachmentList({ songId, attachments, onChanged }: AttachmentLis
                     }
                   </Button>
                 ) : (
-                  <Button variant="ghost" size="icon" asChild>
-                    <a href={`${BACKEND_URL}${a.url}`} target="_blank" rel="noreferrer" title="Mở PDF">
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
+                  <Button
+                    variant="ghost" size="icon"
+                    disabled={loadingPdfId === a.id}
+                    onClick={() => handleOpenPdf(a)}
+                    title="Mở PDF"
+                  >
+                    {loadingPdfId === a.id
+                      ? <Loader2 className="h-4 w-4 animate-spin" />
+                      : <ExternalLink className="h-4 w-4" />
+                    }
                   </Button>
                 )}
                 <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(a)} className="text-destructive hover:text-destructive">
