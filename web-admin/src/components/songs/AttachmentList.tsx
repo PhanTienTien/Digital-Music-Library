@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileText, Music, Trash2, ExternalLink } from 'lucide-react'
+import { FileText, Music, Trash2, ExternalLink, Scissors } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { FileUpload } from '@/components/common/FileUpload'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
+import { SplitPdfModal } from '@/components/songs/SplitPdfModal'
 import { attachmentsApi } from '@/api/attachments'
 import type { Attachment } from '@/types/song'
 
@@ -36,6 +37,7 @@ export function AttachmentList({ songId, attachments, onChanged }: AttachmentLis
   const [isUploading, setIsUploading] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Attachment | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [splitOpen, setSplitOpen] = useState(false)
 
   const accept = uploadType === 'AUDIO_MP3' ? ['audio/mpeg', 'audio/mp3'] : ['application/pdf']
 
@@ -104,7 +106,15 @@ export function AttachmentList({ songId, attachments, onChanged }: AttachmentLis
 
       {/* Upload section */}
       <div className="rounded-lg border p-4 space-y-3">
-        <p className="text-sm font-medium">Thêm file mới</p>
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-medium">Thêm file mới</p>
+          <Button
+            variant="outline" size="sm" className="h-7 gap-1.5 text-xs"
+            onClick={() => setSplitOpen(true)}
+          >
+            <Scissors className="h-3.5 w-3.5" /> Tách bè từ PDF
+          </Button>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label className="text-xs">Loại file</Label>
@@ -137,6 +147,13 @@ export function AttachmentList({ songId, attachments, onChanged }: AttachmentLis
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
         isLoading={isDeleting}
+      />
+
+      <SplitPdfModal
+        open={splitOpen}
+        songId={songId}
+        onClose={() => setSplitOpen(false)}
+        onDone={onChanged}
       />
     </div>
   )
