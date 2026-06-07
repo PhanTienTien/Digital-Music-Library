@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/music_library?useSSL=false&serverTimezone=UTC&characterEncoding=UTF-8
+    url: jdbc:mysql://localhost:3306/digital_music_library?useSSL=false&serverTimezone=UTC&characterEncoding=UTF-8
     username: root
-    password: root
+    password: Tien@260704
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
