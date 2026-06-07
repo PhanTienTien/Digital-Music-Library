@@ -32,12 +32,12 @@ public class FileController {
         String filename = extractFilename(relativePath);
 
         HttpHeaders headers = new HttpHeaders();
-        if (MediaType.APPLICATION_PDF.equals(mediaType)) {
-            // Inline so browsers render PDF directly
-            headers.setContentDisposition(ContentDisposition.inline().filename(filename).build());
-        } else {
-            headers.setContentDisposition(ContentDisposition.attachment().filename(filename).build());
-        }
+        boolean serveInline = MediaType.APPLICATION_PDF.equals(mediaType)
+                || mediaType.toString().startsWith("audio/");
+        ContentDisposition disposition = serveInline
+                ? ContentDisposition.inline().filename(filename).build()
+                : ContentDisposition.attachment().filename(filename).build();
+        headers.setContentDisposition(disposition);
 
         return ResponseEntity.ok()
                 .headers(headers)

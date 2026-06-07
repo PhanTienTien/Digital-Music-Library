@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { FileText, Music, Trash2, ExternalLink, Scissors } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { FileText, Music, Trash2, ExternalLink, Scissors, Play, Square, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -9,6 +9,7 @@ import { FileUpload } from '@/components/common/FileUpload'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { SplitPdfModal } from '@/components/songs/SplitPdfModal'
 import { attachmentsApi } from '@/api/attachments'
+import client from '@/api/client'
 import type { Attachment } from '@/types/song'
 
 const TYPE_OPTIONS = [
@@ -38,6 +39,34 @@ export function AttachmentList({ songId, attachments, onChanged }: AttachmentLis
   const [deleteTarget, setDeleteTarget] = useState<Attachment | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [splitOpen, setSplitOpen] = useState(false)
+
+  const [activeAudio, setActiveAudio] = useState<{ id: number; blobUrl: string; label: string } | null>(null)
+  const [loadingAudioId, setLoadingAudioId] = useState<number | null>(null)
+  const audioRef = useRef<HTMLAudioElement>(null)
+
+  // Revoke blob URL on change or unmount to prevent memory leaks
+  useEffect(() => {
+    const prev = activeAudio
+    return () => { if (prev) URL.revokeObjectURL(prev.blobUrl) }
+  }, [activeAudio])
+
+  const stopAudio = () => setActiveAudio(null)
+
+  const handlePlayToggle = async (a: Attachment) => {
+    if (activeAudio?.id === a.id) { stopAudio(); return }
+    setActiveAudio(null) // triggers useEffect cleanup on old blobUrl
+    setLoadingAudioId(a.id)
+    try {
+      const path = a.url.replace(/^\/api/, '')
+      const res = await client.get<Blob>(path, { responseType: 'blob' })
+      const blobUrl = URL.createObjectURL(res.data)
+      setActiveAudio({ id: a.id, blobUrl, label: a.label ?? 'Audio' })
+    } catch {
+      alert('Không thể tải file âm thanh.')
+    } finally {
+      setLoadingAudioId(null)
+    }
+  }
 
   const accept = uploadType === 'AUDIO_MP3' ? ['audio/mpeg', 'audio/mp3'] : ['application/pdf']
 
@@ -78,7 +107,7 @@ export function AttachmentList({ songId, attachments, onChanged }: AttachmentLis
           {attachments.map((a) => (
             <div key={a.id} className="flex items-center gap-3 px-4 py-3">
               {a.type === 'AUDIO_MP3' ? (
-                <Music className="h-4 w-4 shrink-0 text-primary" />
+                <Music className={`h-4 w-4 shrink-0 ${activeAudio?.id === a.id ? 'text-green-500' : 'text-primary'}`} />
               ) : (
                 <FileText className="h-4 w-4 shrink-0 text-primary" />
               )}
@@ -90,11 +119,27 @@ export function AttachmentList({ songId, attachments, onChanged }: AttachmentLis
                 </div>
               </div>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" asChild>
-                  <a href={`${BACKEND_URL}${a.url}`} target="_blank" rel="noreferrer">
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
-                </Button>
+                {a.type === 'AUDIO_MP3' ? (
+                  <Button
+                    variant="ghost" size="icon"
+                    disabled={loadingAudioId === a.id}
+                    onClick={() => handlePlayToggle(a)}
+                    title={activeAudio?.id === a.id ? 'Dừng' : 'Phát'}
+                  >
+                    {loadingAudioId === a.id
+                      ? <Loader2 className="h-4 w-4 animate-spin" />
+                      : activeAudio?.id === a.id
+                        ? <Square className="h-4 w-4 fill-current" />
+                        : <Play className="h-4 w-4 fill-current" />
+                    }
+                  </Button>
+                ) : (
+                  <Button variant="ghost" size="icon" asChild>
+                    <a href={`${BACKEND_URL}${a.url}`} target="_blank" rel="noreferrer" title="Mở PDF">
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  </Button>
+                )}
                 <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(a)} className="text-destructive hover:text-destructive">
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -138,6 +183,27 @@ export function AttachmentList({ songId, attachments, onChanged }: AttachmentLis
           isUploading={isUploading}
         />
       </div>
+
+      {/* Sticky audio player */}
+      {activeAudio && (
+        <div className="sticky bottom-4 rounded-lg border bg-background shadow-md p-3 space-y-2">
+          <div className="flex items-center gap-2">
+            <Music className="h-4 w-4 text-green-500 shrink-0" />
+            <span className="text-sm font-medium flex-1 truncate">{activeAudio.label}</span>
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={stopAudio} title="Đóng">
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+          <audio
+            ref={audioRef}
+            controls
+            autoPlay
+            src={activeAudio.blobUrl}
+            className="w-full h-10"
+            onEnded={stopAudio}
+          />
+        </div>
+      )}
 
       <ConfirmDialog
         open={!!deleteTarget}
