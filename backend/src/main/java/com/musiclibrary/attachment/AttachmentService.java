@@ -21,7 +21,7 @@ import java.util.List;
 public class AttachmentService {
 
     private static final List<String> ALLOWED_MIME_TYPES = List.of(
-            "application/pdf", "audio/mpeg", "audio/mp3"
+            "application/pdf", "audio/mpeg", "audio/mp3", "audio/x-mpeg-3", "audio/x-mp3"
     );
 
     private final AttachmentRepository attachmentRepository;
@@ -34,7 +34,9 @@ public class AttachmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Song", songId));
 
         String contentType = file.getContentType();
-        if (contentType == null || !ALLOWED_MIME_TYPES.contains(contentType)) {
+        boolean allowed = contentType != null
+                && (ALLOWED_MIME_TYPES.contains(contentType) || contentType.startsWith("audio/"));
+        if (!allowed) {
             throw new IllegalArgumentException("Unsupported file type. Allowed: PDF, MP3");
         }
 
