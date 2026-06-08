@@ -19,7 +19,11 @@ export function FileUpload({ accept, label, onFile, progress, isUploading }: Fil
   const [error, setError] = useState<string | null>(null)
 
   const validate = (file: File): boolean => {
-    if (!accept.includes(file.type)) {
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+    const isAudioAccepted = accept.some(a => a.startsWith('audio/'))
+    const isTypeValid = accept.includes(file.type)
+      || (isAudioAccepted && (file.type.startsWith('audio/') || ext === 'mp3'))
+    if (!isTypeValid) {
       setError(`Loại file không hợp lệ. Cho phép: ${accept.join(', ')}`)
       return false
     }
