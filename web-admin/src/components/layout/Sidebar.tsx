@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Music, LayoutDashboard, LogOut } from 'lucide-react'
+import { Music, LayoutDashboard, LogOut, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
@@ -10,9 +10,15 @@ const navItems = [
   { to: '/songs', label: 'Bài nhạc', icon: Music },
 ]
 
+const adminNavItems = [
+  { to: '/users', label: 'Thành viên', icon: Users },
+]
+
 export function Sidebar() {
   const { pathname } = useLocation()
   const { user, logout } = useAuth()
+
+  const allItems = user?.role === 'ADMIN' ? [...navItems, ...adminNavItems] : navItems
 
   return (
     <aside className="flex h-screen w-60 flex-col border-r bg-card">
@@ -26,7 +32,7 @@ export function Sidebar() {
       <Separator />
 
       <nav className="flex-1 space-y-1 p-3">
-        {navItems.map(({ to, label, icon: Icon }) => (
+        {allItems.map(({ to, label, icon: Icon }) => (
           <Link
             key={to}
             to={to}

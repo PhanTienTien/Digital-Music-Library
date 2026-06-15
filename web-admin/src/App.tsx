@@ -1,11 +1,13 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
+import { AdminRoute } from '@/components/AdminRoute'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { LoginPage } from '@/pages/LoginPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { SongsPage } from '@/pages/SongsPage'
 import { SongDetailPage } from '@/pages/SongDetailPage'
+import { UsersPage } from '@/pages/UsersPage'
 
 export function App() {
   return (
@@ -18,6 +20,9 @@ export function App() {
               <Route path="/" element={<DashboardPage />} />
               <Route path="/songs" element={<SongsPage />} />
               <Route path="/songs/:id" element={<SongDetailPage />} />
+              <Route element={<AdminRoute />}>
+                <Route path="/users" element={<UsersPage />} />
+              </Route>
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

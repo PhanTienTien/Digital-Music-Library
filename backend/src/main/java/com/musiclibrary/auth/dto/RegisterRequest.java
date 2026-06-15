@@ -16,4 +16,6 @@ public class RegisterRequest {
     private String password;
 
     private String fullName;
+
+    private String role; // "ADMIN" or "MEMBER" — defaults to MEMBER in service if blank
 }
