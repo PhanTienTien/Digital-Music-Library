@@ -1,5 +1,6 @@
 package com.musiclibrary.auth.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -12,5 +13,7 @@ public class UserResponse {
     private String email;
     private String fullName;
     private String role;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
 }
