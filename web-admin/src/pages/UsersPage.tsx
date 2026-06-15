@@ -66,7 +66,7 @@ export function UsersPage() {
     try {
       await usersApi.delete(deleteTarget.id)
       setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id))
-      toast({ title: 'Đã xóa tài khoản', description: deleteTarget.username })
+      toast({ title: 'Đã xóa tài khoản', description: deleteTarget.email ?? deleteTarget.username ?? '' })
       setDeleteTarget(null)
     } catch {
       toast({ title: 'Lỗi', description: 'Không thể xóa tài khoản', variant: 'destructive' })
@@ -78,6 +78,8 @@ export function UsersPage() {
   const formatDate = (iso: string) =>
     new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
+  const displayId = (u: UserItem) => u.email ?? u.username ?? '—'
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -87,7 +89,7 @@ export function UsersPage() {
         </div>
         <Button onClick={() => { setForm(emptyForm); setFormError(null); setCreateOpen(true) }}>
           <UserPlus className="mr-2 h-4 w-4" />
-          Tạo tài khoản
+          Tạo tài khoản thành viên
         </Button>
       </div>
 
@@ -101,7 +103,7 @@ export function UsersPage() {
             <thead className="border-b bg-muted/40">
               <tr>
                 <th className="px-4 py-3 text-left font-medium">Họ tên</th>
-                <th className="px-4 py-3 text-left font-medium">Tên đăng nhập</th>
+                <th className="px-4 py-3 text-left font-medium">Tài khoản</th>
                 <th className="px-4 py-3 text-left font-medium">Vai trò</th>
                 <th className="px-4 py-3 text-left font-medium">Ngày tạo</th>
                 <th className="px-4 py-3" />
@@ -111,7 +113,12 @@ export function UsersPage() {
               {users.map((u) => (
                 <tr key={u.id} className="border-b last:border-0 hover:bg-muted/20">
                   <td className="px-4 py-3 font-medium">{u.fullName ?? '—'}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{u.username}</td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    <span>{displayId(u)}</span>
+                    {u.email && u.username && (
+                      <span className="ml-1 text-xs text-muted-foreground/60">({u.username})</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     <Badge variant={u.role === 'ADMIN' ? 'default' : 'secondary'}>
                       {u.role === 'ADMIN' ? 'Ca trưởng' : 'Thành viên'}
@@ -137,11 +144,11 @@ export function UsersPage() {
         </div>
       )}
 
-      {/* Create dialog */}
+      {/* Create mobile member dialog */}
       <Dialog open={createOpen} onOpenChange={(v) => !isSaving && setCreateOpen(v)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Tạo tài khoản mới</DialogTitle>
+            <DialogTitle>Tạo tài khoản thành viên</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 pt-2">
             <div className="space-y-1.5">
@@ -163,6 +170,7 @@ export function UsersPage() {
                 placeholder="trumpet1"
                 required
               />
+              <p className="text-xs text-muted-foreground">Thành viên dùng tên này để đăng nhập trên app</p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Mật khẩu <span className="text-destructive">*</span></Label>
@@ -205,7 +213,7 @@ export function UsersPage() {
       <ConfirmDialog
         open={!!deleteTarget}
         title="Xóa tài khoản"
-        description={`Bạn có chắc muốn xóa tài khoản "${deleteTarget?.username}"? Hành động này không thể hoàn tác.`}
+        description={`Bạn có chắc muốn xóa tài khoản "${deleteTarget ? displayId(deleteTarget) : ''}"? Hành động này không thể hoàn tác.`}
         confirmLabel="Xóa"
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}

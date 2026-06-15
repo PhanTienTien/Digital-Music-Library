@@ -26,13 +26,21 @@ public class User implements UserDetails {
     @EqualsAndHashCode.Include
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 50)
+    // Web admin users and Google OAuth users — login identifier
+    @Column(unique = true)
+    private String email;
+
+    // Mobile member accounts created by admin
+    @Column(unique = true, length = 50)
     private String username;
 
     @Column(nullable = false)
     private String password;
 
     private String fullName;
+
+    // Populated for Google OAuth accounts (profile picture)
+    private String avatarUrl;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -47,9 +55,11 @@ public class User implements UserDetails {
         return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
 
+    // Spring Security uses this as the principal identifier.
+    // Email takes priority for web admin/OAuth users; username for mobile members.
     @Override
     public String getUsername() {
-        return username;
+        return email != null ? email : username;
     }
 
     @Override

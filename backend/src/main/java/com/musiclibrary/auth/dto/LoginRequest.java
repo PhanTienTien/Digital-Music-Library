@@ -5,7 +5,8 @@ import lombok.Data;
 
 @Data
 public class LoginRequest {
-    @NotBlank(message = "Tên đăng nhập là bắt buộc")
+    // Accepts email (web admin) or username (mobile member)
+    @NotBlank(message = "Vui lòng nhập email hoặc tên đăng nhập")
     private String username;
 
     @NotBlank(message = "Mật khẩu là bắt buộc")

@@ -10,7 +10,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class UserResponse {
     private Long id;
-    private String username;
+    private String email;     // null for mobile members
+    private String username;  // null for web admin users
     private String fullName;
     private String role;
 

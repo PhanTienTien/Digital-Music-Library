@@ -1,15 +1,20 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
+
+const GOOGLE_AUTH_URL = 'http://localhost:8080/oauth2/authorize/google'
 
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [username, setUsername] = useState('')
+  const [searchParams] = useSearchParams()
+  const justRegistered = searchParams.get('registered') === '1'
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -19,10 +24,11 @@ export function LoginPage() {
     setIsLoading(true)
     setError(null)
     try {
-      await login({ username, password })
+      // Backend LoginRequest.username accepts email OR username
+      await login({ username: email, password })
       navigate('/')
     } catch {
-      setError('Tên đăng nhập hoặc mật khẩu không đúng')
+      setError('Email hoặc mật khẩu không đúng')
     } finally {
       setIsLoading(false)
     }
@@ -35,21 +41,46 @@ export function LoginPage() {
           <CardTitle className="text-2xl">🎵 Music Library</CardTitle>
           <CardDescription>Đăng nhập vào trang quản trị</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {justRegistered && (
+            <p className="rounded-md bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-700">
+              Đăng ký thành công! Hãy đăng nhập.
+            </p>
+          )}
+
+          {/* Google Sign-In */}
+          <a href={GOOGLE_AUTH_URL}>
+            <Button variant="outline" className="w-full gap-2" type="button">
+              <GoogleIcon />
+              Đăng nhập với Google
+            </Button>
+          </a>
+
+          <div className="flex items-center gap-2">
+            <Separator className="flex-1" />
+            <span className="text-xs text-muted-foreground">hoặc</span>
+            <Separator className="flex-1" />
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="username">Tên đăng nhập</Label>
+              <Label htmlFor="email">Email</Label>
               <Input
-                id="username" type="text" value={username} autoFocus
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin"
+                id="email"
+                type="email"
+                value={email}
+                autoFocus
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@example.com"
                 required
               />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Mật khẩu</Label>
               <Input
-                id="password" type="password" value={password}
+                id="password"
+                type="password"
+                value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
@@ -61,7 +92,26 @@ export function LoginPage() {
             </Button>
           </form>
         </CardContent>
+        <CardFooter className="justify-center">
+          <p className="text-sm text-muted-foreground">
+            Chưa có tài khoản?{' '}
+            <Link to="/register" className="font-medium text-primary hover:underline">
+              Đăng ký
+            </Link>
+          </p>
+        </CardFooter>
       </Card>
     </div>
+  )
+}
+
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18">
+      <path fill="#4285F4" d="M16.51 8H8.98v3h4.3c-.18 1-.74 1.48-1.6 2.04v2.01h2.6a7.8 7.8 0 0 0 2.38-5.88c0-.57-.05-.66-.15-1.18z"/>
+      <path fill="#34A853" d="M8.98 17c2.16 0 3.97-.72 5.3-1.94l-2.6-2a4.8 4.8 0 0 1-7.18-2.54H1.83v2.07A8 8 0 0 0 8.98 17z"/>
+      <path fill="#FBBC05" d="M4.5 10.52a4.8 4.8 0 0 1 0-3.04V5.41H1.83a8 8 0 0 0 0 7.18l2.67-2.07z"/>
+      <path fill="#EA4335" d="M8.98 4.18c1.17 0 2.23.4 3.06 1.2l2.3-2.3A8 8 0 0 0 1.83 5.4L4.5 7.49a4.77 4.77 0 0 1 4.48-3.3z"/>
+    </svg>
   )
 }
