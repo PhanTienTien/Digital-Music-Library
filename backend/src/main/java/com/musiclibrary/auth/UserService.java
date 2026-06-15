@@ -31,7 +31,7 @@ public class UserService {
     @Transactional
     public void delete(Long id) {
         if (!userRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Không tìm thấy user với id " + id);
+            throw new ResourceNotFoundException("User", id);
         }
         userRepository.deleteById(id);
     }
