@@ -1,9 +1,7 @@
 package com.musiclibrary.auth;
 
 import com.musiclibrary.auth.dto.UserResponse;
-import com.musiclibrary.common.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,23 +12,16 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserController {
 
-    private final UserRepository userRepository;
+    private final UserService userService;
 
     @GetMapping
     public ResponseEntity<List<UserResponse>> listUsers() {
-        List<UserResponse> users = userRepository.findAll(Sort.by("createdAt").ascending())
-                .stream()
-                .map(u -> new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole().name(), u.getCreatedAt()))
-                .toList();
-        return ResponseEntity.ok(users);
+        return ResponseEntity.ok(userService.listAll());
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
-        if (!userRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Không tìm thấy user với id " + id);
-        }
-        userRepository.deleteById(id);
+        userService.delete(id);
         return ResponseEntity.noContent().build();
     }
 }
