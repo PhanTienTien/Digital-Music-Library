@@ -21,6 +21,7 @@ public class UserService {
                 .stream()
                 .map(u -> new UserResponse(
                         u.getId(),
+                        u.getEmail(),
                         u.getUsername(),
                         u.getFullName(),
                         u.getRole().name(),

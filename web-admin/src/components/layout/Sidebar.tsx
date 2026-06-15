@@ -52,7 +52,7 @@ export function Sidebar() {
       <Separator />
 
       <div className="p-3">
-        <p className="mb-2 truncate px-3 text-xs text-muted-foreground">{user?.username}</p>
+        <p className="mb-2 truncate px-3 text-xs text-muted-foreground">{user?.email ?? user?.username}</p>
         <Button variant="ghost" size="sm" className="w-full justify-start gap-3" onClick={logout}>
           <LogOut className="h-4 w-4" />
           Đăng xuất
