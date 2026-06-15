@@ -10,8 +10,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.UUID;
-
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -72,28 +70,6 @@ public class AuthService {
         );
         User user = userRepository.findByLoginIdentifier(request.getUsername())
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        return new AuthResponse(
-                jwtService.generateToken(user),
-                user.getId(),
-                user.getEmail(),
-                user.getUsername(),
-                user.getRole().name()
-        );
-    }
-
-    // Called by OAuth2 success handler — find or create user by Google email
-    public AuthResponse handleGoogleUser(String email, String fullName, String avatarUrl) {
-        User user = userRepository.findByEmail(email).orElseGet(() -> {
-            User newUser = User.builder()
-                    .email(email)
-                    .fullName(fullName)
-                    .avatarUrl(avatarUrl)
-                    // Google users cannot use email+password login (unknown random password)
-                    .password(passwordEncoder.encode(UUID.randomUUID().toString()))
-                    .role(Role.ADMIN)
-                    .build();
-            return userRepository.save(newUser);
-        });
         return new AuthResponse(
                 jwtService.generateToken(user),
                 user.getId(),
