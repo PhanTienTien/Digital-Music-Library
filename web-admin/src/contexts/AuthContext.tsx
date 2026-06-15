@@ -30,7 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (data: LoginRequest) => {
     const res = await authApi.login(data)
-    const authUser: AuthUser = { userId: res.userId, email: res.email, role: res.role as 'ADMIN' | 'MEMBER' }
+    const authUser: AuthUser = { userId: res.userId, username: res.username, role: res.role as 'ADMIN' | 'MEMBER' }
     localStorage.setItem('ml_token', res.token)
     localStorage.setItem('ml_user', JSON.stringify(authUser))
     setUser(authUser)

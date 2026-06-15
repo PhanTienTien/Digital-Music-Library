@@ -20,8 +20,8 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
 
     public UserResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Email đã được sử dụng: " + request.getEmail());
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new IllegalArgumentException("Tên đăng nhập đã được sử dụng: " + request.getUsername());
         }
         Role role;
         try {
@@ -32,21 +32,21 @@ public class AuthService {
             throw new IllegalArgumentException("Vai trò không hợp lệ: " + request.getRole());
         }
         User user = User.builder()
-                .email(request.getEmail())
+                .username(request.getUsername())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName())
                 .role(role)
                 .build();
         userRepository.save(user);
-        return new UserResponse(user.getId(), user.getEmail(), user.getFullName(), user.getRole().name(), user.getCreatedAt());
+        return new UserResponse(user.getId(), user.getUsername(), user.getFullName(), user.getRole().name(), user.getCreatedAt());
     }
 
     public AuthResponse login(LoginRequest request) {
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
         );
-        User user = userRepository.findByEmail(request.getEmail())
+        User user = userRepository.findByUsername(request.getUsername())
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        return new AuthResponse(jwtService.generateToken(user), user.getId(), user.getEmail(), user.getRole().name());
+        return new AuthResponse(jwtService.generateToken(user), user.getId(), user.getUsername(), user.getRole().name());
     }
 }

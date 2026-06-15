@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -19,10 +19,10 @@ export function LoginPage() {
     setIsLoading(true)
     setError(null)
     try {
-      await login({ email, password })
+      await login({ username, password })
       navigate('/')
     } catch {
-      setError('Email hoặc mật khẩu không đúng')
+      setError('Tên đăng nhập hoặc mật khẩu không đúng')
     } finally {
       setIsLoading(false)
     }
@@ -38,11 +38,11 @@ export function LoginPage() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="username">Tên đăng nhập</Label>
               <Input
-                id="email" type="email" value={email} autoFocus
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@example.com"
+                id="username" type="text" value={username} autoFocus
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="admin"
                 required
               />
             </div>
