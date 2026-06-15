@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { UserPlus, Trash2 } from 'lucide-react'
 
-const emptyForm: CreateUserRequest = { email: '', password: '', fullName: '', role: 'MEMBER' }
+const emptyForm: CreateUserRequest = { username: '', password: '', fullName: '', role: 'MEMBER' }
 
 export function UsersPage() {
   const { user: currentUser } = useAuth()
@@ -51,7 +51,7 @@ export function UsersPage() {
       setUsers((prev) => [...prev, created])
       setCreateOpen(false)
       setForm(emptyForm)
-      toast({ title: 'Đã tạo tài khoản', description: `${created.email} (${created.role})` })
+      toast({ title: 'Đã tạo tài khoản', description: `${created.username} (${created.role})` })
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
       setFormError(msg ?? 'Tạo tài khoản thất bại')
@@ -66,7 +66,7 @@ export function UsersPage() {
     try {
       await usersApi.delete(deleteTarget.id)
       setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id))
-      toast({ title: 'Đã xóa tài khoản', description: deleteTarget.email })
+      toast({ title: 'Đã xóa tài khoản', description: deleteTarget.username })
       setDeleteTarget(null)
     } catch {
       toast({ title: 'Lỗi', description: 'Không thể xóa tài khoản', variant: 'destructive' })
@@ -101,7 +101,7 @@ export function UsersPage() {
             <thead className="border-b bg-muted/40">
               <tr>
                 <th className="px-4 py-3 text-left font-medium">Họ tên</th>
-                <th className="px-4 py-3 text-left font-medium">Email</th>
+                <th className="px-4 py-3 text-left font-medium">Tên đăng nhập</th>
                 <th className="px-4 py-3 text-left font-medium">Vai trò</th>
                 <th className="px-4 py-3 text-left font-medium">Ngày tạo</th>
                 <th className="px-4 py-3" />
@@ -111,7 +111,7 @@ export function UsersPage() {
               {users.map((u) => (
                 <tr key={u.id} className="border-b last:border-0 hover:bg-muted/20">
                   <td className="px-4 py-3 font-medium">{u.fullName ?? '—'}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{u.email}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{u.username}</td>
                   <td className="px-4 py-3">
                     <Badge variant={u.role === 'ADMIN' ? 'default' : 'secondary'}>
                       {u.role === 'ADMIN' ? 'Ca trưởng' : 'Thành viên'}
@@ -154,13 +154,13 @@ export function UsersPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email <span className="text-destructive">*</span></Label>
+              <Label htmlFor="username">Tên đăng nhập <span className="text-destructive">*</span></Label>
               <Input
-                id="email"
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="trumpet1@band.com"
+                id="username"
+                type="text"
+                value={form.username}
+                onChange={(e) => setForm({ ...form, username: e.target.value })}
+                placeholder="trumpet1"
                 required
               />
             </div>
@@ -205,7 +205,7 @@ export function UsersPage() {
       <ConfirmDialog
         open={!!deleteTarget}
         title="Xóa tài khoản"
-        description={`Bạn có chắc muốn xóa tài khoản "${deleteTarget?.email}"? Hành động này không thể hoàn tác.`}
+        description={`Bạn có chắc muốn xóa tài khoản "${deleteTarget?.username}"? Hành động này không thể hoàn tác.`}
         confirmLabel="Xóa"
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}

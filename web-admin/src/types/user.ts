@@ -1,13 +1,13 @@
 export interface UserItem {
   id: number
-  email: string
+  username: string
   fullName: string | null
   role: 'ADMIN' | 'MEMBER'
   createdAt: string
 }
 
 export interface CreateUserRequest {
-  email: string
+  username: string
   password: string
   fullName?: string
   role: 'ADMIN' | 'MEMBER'

@@ -1,23 +1,23 @@
 export interface AuthUser {
   userId: number
-  email: string
+  username: string
   role: 'ADMIN' | 'MEMBER'
 }
 
 export interface AuthResponse {
   token: string
   userId: number
-  email: string
+  username: string
   role: string
 }
 
 export interface LoginRequest {
-  email: string
+  username: string
   password: string
 }
 
 export interface RegisterRequest {
-  email: string
+  username: string
   password: string
   fullName?: string
 }
