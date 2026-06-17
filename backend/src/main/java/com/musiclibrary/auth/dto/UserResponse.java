@@ -10,8 +10,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class UserResponse {
     private Long id;
-    private String email;     // null for mobile members
-    private String username;  // null for web admin users
+    private String email;     // always set — required for all accounts
+    private String username;  // optional login alias; null if not set
     private String fullName;
     private String role;
 

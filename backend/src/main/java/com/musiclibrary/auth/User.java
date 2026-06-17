@@ -26,11 +26,10 @@ public class User implements UserDetails {
     @EqualsAndHashCode.Include
     private Long id;
 
-    // Web admin users and Google OAuth users — login identifier
-    @Column(unique = true)
+    @Column(unique = true, nullable = false)
     private String email;
 
-    // Mobile member accounts created by admin
+    // Optional login alias (e.g. "trumpet1") — can be used instead of email at login
     @Column(unique = true, length = 50)
     private String username;
 
@@ -55,11 +54,11 @@ public class User implements UserDetails {
         return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
 
-    // Spring Security uses this as the principal identifier.
-    // Email takes priority for web admin/OAuth users; username for mobile members.
+    // Spring Security principal — always email since email is required for all accounts.
+    // Login with username alias is still supported via findByLoginIdentifier.
     @Override
     public String getUsername() {
-        return email != null ? email : username;
+        return email;
     }
 
     @Override

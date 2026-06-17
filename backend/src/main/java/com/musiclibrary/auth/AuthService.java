@@ -37,12 +37,16 @@ public class AuthService {
         return toUserResponse(user);
     }
 
-    // ADMIN-only: create mobile member accounts with username
+    // ADMIN-only: create member accounts — email required, username is optional login alias
     public UserResponse register(RegisterRequest request) {
-        if (request.getUsername() == null || request.getUsername().isBlank()) {
-            throw new IllegalArgumentException("Tên đăng nhập là bắt buộc");
+        if (request.getEmail() == null || request.getEmail().isBlank()) {
+            throw new IllegalArgumentException("Email là bắt buộc");
         }
-        if (userRepository.existsByUsername(request.getUsername())) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new IllegalArgumentException("Email đã được sử dụng: " + request.getEmail());
+        }
+        if (request.getUsername() != null && !request.getUsername().isBlank()
+                && userRepository.existsByUsername(request.getUsername())) {
             throw new IllegalArgumentException("Tên đăng nhập đã được sử dụng: " + request.getUsername());
         }
         Role role;
@@ -53,8 +57,11 @@ public class AuthService {
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Vai trò không hợp lệ: " + request.getRole());
         }
+        String usernameVal = (request.getUsername() != null && !request.getUsername().isBlank())
+                ? request.getUsername() : null;
         User user = User.builder()
-                .username(request.getUsername())
+                .email(request.getEmail())
+                .username(usernameVal)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName())
                 .role(role)
