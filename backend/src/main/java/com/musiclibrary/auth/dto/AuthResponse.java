@@ -8,7 +8,7 @@ import lombok.Data;
 public class AuthResponse {
     private String token;
     private Long userId;
-    private String email;     // set for web admin / Google users; null for mobile members
-    private String username;  // set for mobile members; null for web admin users
+    private String email;     // always set — required for all accounts
+    private String username;  // optional login alias; null if not set
     private String role;
 }
