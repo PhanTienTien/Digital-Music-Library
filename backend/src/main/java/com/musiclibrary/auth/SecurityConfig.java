@@ -52,6 +52,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/songs/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/songs/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/attachments/**").hasRole("ADMIN")
+                // Groups and events: membership/admin checks are enforced in the service layer
+                .requestMatchers("/api/groups/**").authenticated()
                 .anyRequest().authenticated()
             )
             .exceptionHandling(ex -> ex.authenticationEntryPoint(
