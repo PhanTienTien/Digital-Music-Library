@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../api/auth_api.dart';
@@ -16,28 +17,37 @@ class AuthProvider extends ChangeNotifier {
   String? get error => _error;
   bool get isLoggedIn => _user != null;
 
+  /// Khôi phục session từ storage khi app khởi động
   Future<void> tryAutoLogin() async {
     final token = await _storage.read(key: AppConstants.tokenKey);
-    // Token tồn tại nhưng chưa decode user — coi như đã login
-    // (server sẽ trả 401 nếu expired)
-    if (token != null) {
-      // Tạm thời dùng placeholder user; screens sẽ xử lý 401
-      _user = User(id: 0, email: '', role: 'MEMBER');
-      notifyListeners();
+    final userRaw = await _storage.read(key: AppConstants.userKey);
+    if (token != null && userRaw != null) {
+      try {
+        _user = User.fromJson(jsonDecode(userRaw) as Map<String, dynamic>);
+        notifyListeners();
+      } catch (_) {
+        // Dữ liệu hỏng — xoá và yêu cầu login lại
+        await _clearStorage();
+      }
     }
   }
 
-  Future<bool> login(String email, String password) async {
+  /// [identifier] là email hoặc username alias
+  Future<bool> login(String identifier, String password) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
     try {
-      final res = await authApi.login(email, password);
+      final res = await authApi.login(identifier.trim(), password);
       await _storage.write(key: AppConstants.tokenKey, value: res.token);
+      await _storage.write(
+        key: AppConstants.userKey,
+        value: jsonEncode(res.user.toJson()),
+      );
       _user = res.user;
       return true;
     } on Exception catch (e) {
-      _error = _parseError(e);
+      _error = e.toString().replaceFirst('Exception: ', '');
       return false;
     } finally {
       _isLoading = false;
@@ -46,17 +56,14 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await _storage.delete(key: AppConstants.tokenKey);
+    await _clearStorage();
     _user = null;
+    _error = null;
     notifyListeners();
   }
 
-  String _parseError(Exception e) {
-    final msg = e.toString();
-    if (msg.contains('401')) return 'Email hoặc mật khẩu không đúng.';
-    if (msg.contains('SocketException') || msg.contains('connect')) {
-      return 'Không kết nối được server. Kiểm tra mạng.';
-    }
-    return 'Đăng nhập thất bại. Vui lòng thử lại.';
+  Future<void> _clearStorage() async {
+    await _storage.delete(key: AppConstants.tokenKey);
+    await _storage.delete(key: AppConstants.userKey);
   }
 }
