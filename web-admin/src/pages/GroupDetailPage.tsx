@@ -760,8 +760,11 @@ function EventManageDialog({
 }) {
   const [addingSection, setAddingSection] = useState<string | null>(null)
   const [addingSong, setAddingSong] = useState<Song | null>(null)
+  const [songQuery, setSongQuery] = useState('')
+  const [showSongList, setShowSongList] = useState(false)
   const [isAdding, setIsAdding] = useState(false)
   const [removingId, setRemovingId] = useState<number | null>(null)
+  const songInputRef = useRef<HTMLInputElement>(null)
 
   // Group songs by section in canonical order
   const bySec: Record<string, EventSong[]> = {}
@@ -859,43 +862,103 @@ function EventManageDialog({
         {/* Add song form */}
         <div className="border-t pt-4 space-y-3">
           <p className="text-sm font-medium">Thêm bài nhạc</p>
-          <div className="flex gap-2">
-            <select
-              className="flex h-9 rounded-md border bg-background px-3 py-1 text-sm shadow-sm"
-              value={addingSection ?? ''}
-              onChange={(e) => setAddingSection(e.target.value || null)}
-            >
-              <option value="">Chọn phần lễ...</option>
-              {sectionsToShow.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-            <select
-              className="flex h-9 flex-1 rounded-md border bg-background px-3 py-1 text-sm shadow-sm"
-              value={addingSong?.id ?? ''}
-              onChange={(e) => {
-                const song = groupSongs.find((s) => s.id === Number(e.target.value))
-                setAddingSong(song ?? null)
-              }}
-              disabled={!addingSection}
-            >
-              <option value="">Chọn bài hát...</option>
-              {groupSongs.map((s) => (
-                <option key={s.id} value={s.id}>{s.title}</option>
-              ))}
-            </select>
-            <Button
-              onClick={handleAddSong}
-              disabled={!addingSection || !addingSong || isAdding}
-              size="sm"
-            >
-              {isAdding ? '...' : 'Thêm'}
-            </Button>
-          </div>
-          {groupSongs.length === 0 && (
+          {groupSongs.length === 0 ? (
             <p className="text-xs text-muted-foreground">
               Thư viện nhóm chưa có bài nào. Hãy thêm bài vào nhóm ở tab Bài nhạc trước.
             </p>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex gap-2">
+                <select
+                  className="flex h-9 rounded-md border bg-background px-3 py-1 text-sm shadow-sm"
+                  value={addingSection ?? ''}
+                  onChange={(e) => setAddingSection(e.target.value || null)}
+                >
+                  <option value="">Chọn phần lễ...</option>
+                  {sectionsToShow.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+                <Button
+                  onClick={handleAddSong}
+                  disabled={!addingSection || !addingSong || isAdding}
+                  size="sm"
+                >
+                  {isAdding ? '...' : 'Thêm'}
+                </Button>
+              </div>
+
+              {/* Song search combobox */}
+              <div className="relative">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    ref={songInputRef}
+                    className="pl-9 pr-8"
+                    placeholder="Tìm bài hát trong thư viện nhóm..."
+                    value={addingSong ? addingSong.title : songQuery}
+                    onChange={(e) => {
+                      setSongQuery(e.target.value)
+                      setAddingSong(null)
+                      setShowSongList(true)
+                    }}
+                    onFocus={() => setShowSongList(true)}
+                    onBlur={() => setTimeout(() => setShowSongList(false), 150)}
+                  />
+                  {(addingSong || songQuery) && (
+                    <button
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => { setAddingSong(null); setSongQuery(''); songInputRef.current?.focus() }}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {showSongList && (
+                  <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-background shadow-md">
+                    {(() => {
+                      const q = songQuery.toLowerCase()
+                      const filtered = groupSongs.filter((s) =>
+                        !q ||
+                        s.title.toLowerCase().includes(q) ||
+                        (s.composer?.toLowerCase().includes(q) ?? false),
+                      )
+                      return filtered.length > 0 ? filtered.map((s) => (
+                        <div
+                          key={s.id}
+                          className={cn(
+                            'flex cursor-pointer items-center justify-between px-3 py-2 text-sm hover:bg-muted/50',
+                            addingSong?.id === s.id && 'bg-muted',
+                          )}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => { setAddingSong(s); setSongQuery(''); setShowSongList(false) }}
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium">{s.title}</p>
+                            {(s.composer || s.keySig) && (
+                              <p className="truncate text-xs text-muted-foreground">
+                                {[s.composer, s.keySig].filter(Boolean).join(' · ')}
+                              </p>
+                            )}
+                          </div>
+                          {addingSong?.id === s.id && <Check className="ml-2 h-4 w-4 shrink-0 text-primary" />}
+                        </div>
+                      )) : (
+                        <p className="px-3 py-2 text-sm text-muted-foreground">Không tìm thấy bài nào.</p>
+                      )
+                    })()}
+                  </div>
+                )}
+              </div>
+
+              {addingSong && (
+                <p className="text-xs text-muted-foreground">
+                  Đã chọn: <span className="font-medium text-foreground">{addingSong.title}</span>
+                </p>
+              )}
+            </div>
           )}
         </div>
 
