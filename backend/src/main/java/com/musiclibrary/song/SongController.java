@@ -25,8 +25,9 @@ public class SongController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String key,
             @RequestParam(required = false) String category,
-            @PageableDefault(size = 20, sort = "title") Pageable pageable) {
-        return ResponseEntity.ok(songService.search(q, key, category, pageable));
+            @PageableDefault(size = 20, sort = "title") Pageable pageable,
+            @AuthenticationPrincipal User currentUser) {
+        return ResponseEntity.ok(songService.search(q, key, category, pageable, currentUser));
     }
 
     @GetMapping("/{id}")

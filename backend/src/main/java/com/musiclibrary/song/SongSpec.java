@@ -1,8 +1,24 @@
 package com.musiclibrary.song;
 
+import com.musiclibrary.group.GroupMember;
+import com.musiclibrary.group.GroupSong;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
 public class SongSpec {
+
+    public static Specification<Song> inUserGroups(Long userId) {
+        return (root, query, cb) -> {
+            query.distinct(true);
+            Subquery<Long> sub = query.subquery(Long.class);
+            var gs = sub.from(GroupSong.class);
+            Join<?, GroupMember> gm = gs.join("group").join("members");
+            sub.select(gs.get("song").get("id"))
+               .where(cb.equal(gm.get("user").get("id"), userId));
+            return root.get("id").in(sub);
+        };
+    }
 
     public static Specification<Song> hasQuery(String q) {
         return (root, query, cb) -> {

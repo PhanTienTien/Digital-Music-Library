@@ -1,6 +1,7 @@
 package com.musiclibrary.song;
 
 import com.musiclibrary.attachment.Attachment;
+import com.musiclibrary.auth.Role;
 import com.musiclibrary.auth.User;
 import com.musiclibrary.common.exception.ResourceNotFoundException;
 import com.musiclibrary.song.dto.SongRequest;
@@ -23,11 +24,15 @@ public class SongService {
     private final SongRepository songRepository;
     private final FileStorageService storageService;
 
-    public Page<SongResponse> search(String q, String keySig, String category, Pageable pageable) {
+    public Page<SongResponse> search(String q, String keySig, String category, Pageable pageable, User currentUser) {
         Specification<Song> spec = Specification
                 .where(SongSpec.hasQuery(q))
                 .and(SongSpec.hasKeySig(keySig))
                 .and(SongSpec.hasCategory(category));
+        // MEMBER chỉ thấy bài trong nhóm họ tham gia; ADMIN thấy toàn bộ thư viện
+        if (currentUser.getRole() == Role.MEMBER) {
+            spec = spec.and(SongSpec.inUserGroups(currentUser.getId()));
+        }
         return songRepository.findAll(spec, pageable).map(SongResponse::from);
     }
 
