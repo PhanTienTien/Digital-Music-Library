@@ -39,12 +39,14 @@ class AuthApi {
   /// Tự đăng ký tài khoản thành viên (MEMBER role) — dùng trên mobile
   Future<void> register({
     required String email,
+    required String username,
     required String password,
     String? fullName,
   }) async {
     try {
       await dio.post('/auth/register', data: {
         'email': email,
+        'username': username,
         'password': password,
         if (fullName != null && fullName.isNotEmpty) 'fullName': fullName,
       });

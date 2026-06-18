@@ -12,9 +12,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _fullNameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
+  final _usernameCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
   final _emailFocus = FocusNode();
+  final _usernameFocus = FocusNode();
   final _passwordFocus = FocusNode();
   final _confirmFocus = FocusNode();
   bool _obscurePassword = true;
@@ -26,9 +28,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _fullNameCtrl.dispose();
     _emailCtrl.dispose();
+    _usernameCtrl.dispose();
     _passwordCtrl.dispose();
     _confirmCtrl.dispose();
     _emailFocus.dispose();
+    _usernameFocus.dispose();
     _passwordFocus.dispose();
     _confirmFocus.dispose();
     super.dispose();
@@ -40,6 +44,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       await authApi.register(
         email: _emailCtrl.text.trim(),
+        username: _usernameCtrl.text.trim(),
         password: _passwordCtrl.text,
         fullName: _fullNameCtrl.text.trim(),
       );
@@ -118,10 +123,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         border: OutlineInputBorder(),
                       ),
                       onFieldSubmitted: (_) =>
-                          FocusScope.of(context).requestFocus(_passwordFocus),
+                          FocusScope.of(context).requestFocus(_usernameFocus),
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) return 'Email là bắt buộc';
                         if (!v.contains('@')) return 'Email không hợp lệ';
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Username
+                    TextFormField(
+                      controller: _usernameCtrl,
+                      focusNode: _usernameFocus,
+                      textInputAction: TextInputAction.next,
+                      autocorrect: false,
+                      decoration: const InputDecoration(
+                        labelText: 'Tên đăng nhập *',
+                        prefixIcon: Icon(Icons.alternate_email),
+                        border: OutlineInputBorder(),
+                        helperText: 'Dùng để đăng nhập thay cho email',
+                      ),
+                      onFieldSubmitted: (_) =>
+                          FocusScope.of(context).requestFocus(_passwordFocus),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) return 'Tên đăng nhập là bắt buộc';
+                        if (v.trim().length < 3) return 'Tối thiểu 3 ký tự';
                         return null;
                       },
                     ),
