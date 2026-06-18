@@ -4,6 +4,45 @@ import '../core/api_client.dart';
 import '../models/song.dart';
 
 class SongsApi {
+  Future<bool> isFavorited(int songId) async {
+    final res = await dio.get<Map<String, dynamic>>('/songs/$songId/favorite');
+    return res.data!['favorited'] as bool;
+  }
+
+  Future<void> addFavorite(int songId) async {
+    await dio.post('/songs/$songId/favorite');
+  }
+
+  Future<void> removeFavorite(int songId) async {
+    await dio.delete('/songs/$songId/favorite');
+  }
+
+  // Returns FavoriteItemResponse items mapped to lightweight Song objects (no attachments)
+  Future<SongPage> getFavorites({int page = 0, int size = 20}) async {
+    final res = await dio.get<Map<String, dynamic>>(
+      '/favorites',
+      queryParameters: {'page': page, 'size': size},
+    );
+    final data = res.data!;
+    final items = (data['content'] as List<dynamic>).map((e) {
+      final m = e as Map<String, dynamic>;
+      return Song(
+        id: m['songId'] as int,
+        title: m['title'] as String,
+        composer: m['composer'] as String?,
+        keySig: m['keySig'] as String?,
+        category: m['category'] as String?,
+        attachments: const [],
+      );
+    }).toList();
+    return SongPage(
+      content: items,
+      totalElements: data['totalElements'] as int,
+      totalPages: data['totalPages'] as int,
+      page: (data['page'] as int?) ?? page,
+    );
+  }
+
   Future<SongPage> getSongs({
     String? q,
     String? key,
