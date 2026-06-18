@@ -26,6 +26,7 @@ public class AuthService {
         }
         User user = User.builder()
                 .email(request.getEmail())
+                .username(generateUniqueUsername(request.getEmail()))
                 .password(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName())
                 .role(Role.ADMIN)
@@ -41,12 +42,25 @@ public class AuthService {
         }
         User user = User.builder()
                 .email(request.getEmail())
+                .username(generateUniqueUsername(request.getEmail()))
                 .password(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName())
                 .role(Role.MEMBER)
                 .build();
         userRepository.save(user);
         return toUserResponse(user);
+    }
+
+    private String generateUniqueUsername(String email) {
+        String base = email.split("@")[0].replaceAll("[^a-zA-Z0-9._]", "_").toLowerCase();
+        if (base.length() > 40) base = base.substring(0, 40);
+        if (!userRepository.existsByUsername(base)) return base;
+        java.util.Random rng = new java.util.Random();
+        for (int i = 0; i < 20; i++) {
+            String candidate = base + rng.nextInt(10000);
+            if (!userRepository.existsByUsername(candidate)) return candidate;
+        }
+        return base + (System.currentTimeMillis() % 100000);
     }
 
     // Login with email OR username
