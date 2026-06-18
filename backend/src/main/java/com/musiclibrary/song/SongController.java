@@ -31,8 +31,10 @@ public class SongController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<SongResponse> findById(@PathVariable Long id) {
-        return ResponseEntity.ok(songService.findById(id));
+    public ResponseEntity<SongResponse> findById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal User currentUser) {
+        return ResponseEntity.ok(songService.findById(id, currentUser));
     }
 
     @PostMapping

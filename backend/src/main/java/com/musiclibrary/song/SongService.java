@@ -23,6 +23,7 @@ public class SongService {
 
     private final SongRepository songRepository;
     private final FileStorageService storageService;
+    private final com.musiclibrary.group.GroupSongRepository groupSongRepository;
 
     public Page<SongResponse> search(String q, String keySig, String category, Pageable pageable, User currentUser) {
         Specification<Song> spec = Specification
@@ -36,10 +37,14 @@ public class SongService {
         return songRepository.findAll(spec, pageable).map(SongResponse::from);
     }
 
-    public SongResponse findById(Long id) {
-        return songRepository.findById(id)
-                .map(SongResponse::from)
+    public SongResponse findById(Long id, User currentUser) {
+        Song song = songRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Song", id));
+        if (currentUser.getRole() == Role.MEMBER
+                && !groupSongRepository.existsBySongIdAndUserId(id, currentUser.getId())) {
+            throw new ResourceNotFoundException("Song", id);
+        }
+        return SongResponse.from(song);
     }
 
     @Transactional
