@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../api/groups_api.dart';
 import '../models/group.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/empty_state.dart';
 
 class GroupsScreen extends StatefulWidget {
   const GroupsScreen({super.key});
@@ -14,6 +15,22 @@ class GroupsScreen extends StatefulWidget {
 class _GroupsScreenState extends State<GroupsScreen> {
   List<Group> _groups = [];
   bool _isLoading = false;
+
+  static const _palette = [
+    Color(0xFF7986CB),
+    Color(0xFF64B5F6),
+    Color(0xFF4DB6AC),
+    Color(0xFF81C784),
+    Color(0xFFFFB74D),
+    Color(0xFFE57373),
+    Color(0xFFBA68C8),
+    Color(0xFF4DD0E1),
+  ];
+
+  Color _groupColor(String name) {
+    if (name.isEmpty) return _palette[0];
+    return _palette[name.codeUnitAt(0) % _palette.length];
+  }
 
   @override
   void initState() {
@@ -40,21 +57,60 @@ class _GroupsScreenState extends State<GroupsScreen> {
   void _showActionSheet() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.add_circle_outline),
-              title: const Text('Tạo nhóm mới'),
-              onTap: () { Navigator.pop(context); _showCreateDialog(); },
-            ),
-            ListTile(
-              leading: const Icon(Icons.vpn_key_outlined),
-              title: const Text('Tham gia bằng mã mời'),
-              onTap: () { Navigator.pop(context); _showJoinDialog(); },
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(Icons.add_rounded,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer),
+                ),
+                title: const Text('Tạo nhóm mới',
+                    style: TextStyle(fontWeight: FontWeight.w500)),
+                subtitle: const Text('Bạn sẽ là ca trưởng của nhóm'),
+                onTap: () { Navigator.pop(context); _showCreateDialog(); },
+              ),
+              const Divider(indent: 70),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(Icons.vpn_key_outlined,
+                      color:
+                          Theme.of(context).colorScheme.onSecondaryContainer),
+                ),
+                title: const Text('Tham gia bằng mã mời',
+                    style: TextStyle(fontWeight: FontWeight.w500)),
+                subtitle: const Text('Nhập mã mời do ca trưởng cung cấp'),
+                onTap: () { Navigator.pop(context); _showJoinDialog(); },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -72,6 +128,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
           decoration: const InputDecoration(
             labelText: 'Tên nhóm',
             border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.group_outlined),
           ),
         ),
         actions: [
@@ -87,7 +144,10 @@ class _GroupsScreenState extends State<GroupsScreen> {
               } on Exception {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Tạo nhóm thất bại.')),
+                    const SnackBar(
+                      content: Text('Tạo nhóm thất bại.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
                   );
                 }
               }
@@ -112,6 +172,8 @@ class _GroupsScreenState extends State<GroupsScreen> {
           decoration: const InputDecoration(
             labelText: 'Mã mời',
             border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.vpn_key_outlined),
+            helperText: 'Ví dụ: A3B7X2',
           ),
         ),
         actions: [
@@ -126,13 +188,19 @@ class _GroupsScreenState extends State<GroupsScreen> {
                 setState(() => _groups = [group, ..._groups]);
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Đã tham gia nhóm "${group.name}"')),
+                    SnackBar(
+                      content: Text('Đã tham gia nhóm "${group.name}"'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
                   );
                 }
               } on Exception {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Mã mời không hợp lệ.')),
+                    const SnackBar(
+                      content: Text('Mã mời không hợp lệ.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
                   );
                 }
               }
@@ -146,12 +214,14 @@ class _GroupsScreenState extends State<GroupsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Nhóm')),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: _showActionSheet,
-        tooltip: 'Tạo hoặc tham gia nhóm',
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Tạo / Tham gia'),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -160,42 +230,51 @@ class _GroupsScreenState extends State<GroupsScreen> {
               child: _groups.isEmpty
                   ? ListView(
                       children: const [
-                        Padding(
-                          padding: EdgeInsets.all(32),
-                          child: Center(
-                            child: Column(
-                              children: [
-                                Icon(Icons.group_outlined, size: 64, color: Colors.grey),
-                                SizedBox(height: 16),
-                                Text(
-                                  'Chưa có nhóm nào.\nTạo hoặc tham gia nhóm để bắt đầu.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(color: Colors.grey),
-                                ),
-                              ],
-                            ),
-                          ),
+                        EmptyState(
+                          icon: Icons.group_outlined,
+                          title: 'Chưa có nhóm nào',
+                          message:
+                              'Tạo nhóm mới hoặc tham gia nhóm có sẵn bằng mã mời.',
                         ),
                       ],
                     )
                   : ListView.separated(
                       itemCount: _groups.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (context, index) => Divider(
+                        height: 1,
+                        indent: 72,
+                        color: cs.outline.withAlpha(40),
+                      ),
                       itemBuilder: (context, i) {
                         final g = _groups[i];
+                        final color = _groupColor(g.name);
                         return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 4),
                           leading: CircleAvatar(
+                            radius: 22,
+                            backgroundColor: color.withAlpha(40),
                             child: Text(
                               g.name.isNotEmpty ? g.name[0].toUpperCase() : 'G',
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: color,
+                                fontSize: 16,
+                              ),
                             ),
                           ),
                           title: Text(g.name,
-                              style: const TextStyle(fontWeight: FontWeight.w500)),
-                          subtitle: Text('${g.memberCount} thành viên'),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text(
+                            '${g.memberCount} thành viên',
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurface.withAlpha(140)),
+                          ),
                           trailing: g.myRole != null
                               ? _RoleBadge(g.myRole!)
-                              : null,
+                              : const Icon(Icons.chevron_right),
                           onTap: () => Navigator.pushNamed(
                             context,
                             '/groups/detail',
@@ -218,7 +297,7 @@ class _RoleBadge extends StatelessWidget {
     final isAdmin = role == 'ADMIN';
     final cs = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: isAdmin ? cs.primaryContainer : cs.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
@@ -228,7 +307,7 @@ class _RoleBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: 11,
           color: isAdmin ? cs.onPrimaryContainer : cs.onSurfaceVariant,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

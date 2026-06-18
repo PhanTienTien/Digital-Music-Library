@@ -26,10 +26,9 @@ class MusicLibraryApp extends StatelessWidget {
     return MaterialApp(
       title: 'Music Library',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
+      theme: _buildTheme(Brightness.light),
+      darkTheme: _buildTheme(Brightness.dark),
+      themeMode: ThemeMode.system,
       home: const _Splash(),
       routes: {
         '/login':         (_) => const LoginScreen(),
@@ -42,6 +41,33 @@ class MusicLibraryApp extends StatelessWidget {
       },
     );
   }
+}
+
+ThemeData _buildTheme(Brightness brightness) {
+  final cs = ColorScheme.fromSeed(
+    seedColor: const Color(0xFF5448C8),
+    brightness: brightness,
+  );
+  return ThemeData(
+    colorScheme: cs,
+    useMaterial3: true,
+    cardTheme: const CardThemeData(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+      ),
+      margin: EdgeInsets.zero,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      indicatorColor: cs.primaryContainer,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+    ),
+    appBarTheme: const AppBarTheme(
+      scrolledUnderElevation: 1,
+      centerTitle: false,
+    ),
+    dividerTheme: const DividerThemeData(space: 0),
+  );
 }
 
 class _Splash extends StatefulWidget {
@@ -70,8 +96,26 @@ class _SplashState extends State<_Splash> {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: CircularProgressIndicator()),
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      backgroundColor: cs.primary,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.library_music_rounded, size: 72, color: cs.onPrimary),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: cs.onPrimary.withAlpha(180),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -25,28 +25,29 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(index: _tab, children: _screens),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _tab,
-        onTap: (i) => setState(() => _tab = i),
-        items: const [
-          BottomNavigationBarItem(
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: const [
+          NavigationDestination(
             icon: Icon(Icons.music_note_outlined),
-            activeIcon: Icon(Icons.music_note),
+            selectedIcon: Icon(Icons.music_note),
             label: 'Bài nhạc',
           ),
-          BottomNavigationBarItem(
+          NavigationDestination(
             icon: Icon(Icons.group_outlined),
-            activeIcon: Icon(Icons.group),
+            selectedIcon: Icon(Icons.group),
             label: 'Nhóm',
           ),
-          BottomNavigationBarItem(
+          NavigationDestination(
             icon: Icon(Icons.favorite_outline),
-            activeIcon: Icon(Icons.favorite),
+            selectedIcon: Icon(Icons.favorite),
             label: 'Yêu thích',
           ),
-          BottomNavigationBarItem(
+          NavigationDestination(
             icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
+            selectedIcon: Icon(Icons.person),
             label: 'Tài khoản',
           ),
         ],

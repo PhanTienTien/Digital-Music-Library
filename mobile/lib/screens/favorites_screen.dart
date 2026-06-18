@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../api/songs_api.dart';
 import '../models/song.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/song_tile.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -43,12 +45,18 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     if (_isLoading) return;
     setState(() => _isLoading = true);
     try {
-      if (reset) { _page = 0; _hasMore = true; }
+      if (reset) {
+        _page = 0;
+        _hasMore = true;
+      }
       final result = await songsApi.getFavorites(page: _page);
       if (mounted) {
         setState(() {
-          if (reset) _songs = result.content;
-          else _songs = [..._songs, ...result.content];
+          if (reset) {
+            _songs = result.content;
+          } else {
+            _songs = [..._songs, ...result.content];
+          }
           _hasMore = _page + 1 < result.totalPages;
           _page++;
         });
@@ -73,56 +81,35 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         child: _songs.isEmpty && !_isLoading
             ? ListView(
                 children: const [
-                  Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(
-                      child: Column(
-                        children: [
-                          Icon(Icons.favorite_outline, size: 64, color: Colors.grey),
-                          SizedBox(height: 16),
-                          Text(
-                            'Chưa có bài nhạc yêu thích.\nNhấn ♡ trên bài nhạc để lưu lại.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    ),
+                  EmptyState(
+                    icon: Icons.favorite_outline,
+                    title: 'Chưa có bài nhạc yêu thích',
+                    message:
+                        'Nhấn ♡ trên trang bài nhạc để lưu vào đây.',
                   ),
                 ],
               )
             : ListView.separated(
                 controller: _scrollCtrl,
                 itemCount: _songs.length + (_hasMore ? 1 : 0),
-                separatorBuilder: (_, __) => const Divider(height: 1),
+                separatorBuilder: (context, index) => Divider(
+                  height: 1,
+                  indent: 68,
+                  color: Theme.of(context).colorScheme.outline.withAlpha(40),
+                ),
                 itemBuilder: (context, i) {
                   if (i == _songs.length) {
                     return const Padding(
-                      padding: EdgeInsets.all(16),
+                      padding: EdgeInsets.all(20),
                       child: Center(child: CircularProgressIndicator()),
                     );
                   }
-                  final song = _songs[i];
-                  return ListTile(
-                    leading: const CircleAvatar(
-                      child: Icon(Icons.music_note, size: 18),
-                    ),
-                    title: Text(song.title,
-                        style: const TextStyle(fontWeight: FontWeight.w500)),
-                    subtitle: Text(
-                      [
-                        if (song.composer != null) song.composer!,
-                        if (song.keySig != null) 'Tông ${song.keySig}',
-                        if (song.category != null) song.category!,
-                      ].join(' • '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
+                  return SongTile(
+                    song: _songs[i],
                     onTap: () => Navigator.pushNamed(
                       context,
                       '/songs/detail',
-                      arguments: song.id,
+                      arguments: _songs[i].id,
                     ),
                   );
                 },

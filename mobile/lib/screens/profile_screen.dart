@@ -12,93 +12,55 @@ class ProfileScreen extends StatelessWidget {
     final user = context.watch<AuthProvider>().user;
     if (user == null) return const SizedBox.shrink();
 
-    final cs = Theme.of(context).colorScheme;
-
     return Scaffold(
-      appBar: AppBar(title: const Text('Tài khoản')),
-      body: ListView(
-        children: [
-          // ── Avatar + name header ────────────────────────────────────────
-          Container(
-            color: cs.primaryContainer.withAlpha(60),
-            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 34,
-                  backgroundColor: cs.primary,
-                  child: Text(
-                    _initials(user),
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: cs.onPrimary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user.displayName,
-                        style: const TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        user.email,
-                        style: TextStyle(
-                            fontSize: 13, color: cs.onSurface.withAlpha(153)),
-                      ),
-                      const SizedBox(height: 6),
-                      _RoleBadge(user.role),
-                    ],
-                  ),
-                ),
-              ],
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      body: CustomScrollView(
+        slivers: [
+          // ── Gradient header ──────────────────────────────────────────────
+          SliverToBoxAdapter(child: _ProfileHeader(user: user)),
+
+          // ── Info section ─────────────────────────────────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: _SectionLabel('Thông tin cá nhân'),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: _InfoCard(user: user),
             ),
           ),
 
-          // ── Profile info ────────────────────────────────────────────────
-          const _SectionHeader('Thông tin cá nhân'),
-          _InfoTile(label: 'Họ tên', value: user.fullName ?? '(chưa đặt)'),
-          _InfoTile(label: 'Tên đăng nhập', value: user.username ?? '(chưa đặt)'),
-          _InfoTile(label: 'Email', value: user.email),
-
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title: const Text('Chỉnh sửa thông tin'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _showEditProfileDialog(context, user),
+          // ── Settings section ─────────────────────────────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: _SectionLabel('Bảo mật & Cài đặt'),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: _SettingsCard(user: user),
+            ),
           ),
 
-          // ── Security ────────────────────────────────────────────────────
-          const _SectionHeader('Bảo mật'),
-          ListTile(
-            leading: const Icon(Icons.lock_outline),
-            title: const Text('Đổi mật khẩu'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _showChangePasswordDialog(context),
-          ),
-
-          // ── Logout ──────────────────────────────────────────────────────
-          const _SectionHeader(''),
-          ListTile(
-            leading: Icon(Icons.logout, color: cs.error),
-            title: Text('Đăng xuất', style: TextStyle(color: cs.error)),
-            onTap: () => _confirmLogout(context),
-          ),
-
-          const SizedBox(height: 32),
+          const SliverToBoxAdapter(child: SizedBox(height: 32)),
         ],
       ),
     );
   }
+}
 
-  String _initials(User user) {
+// ── Gradient header ────────────────────────────────────────────────────────────
+
+class _ProfileHeader extends StatelessWidget {
+  final User user;
+  const _ProfileHeader({required this.user});
+
+  String _initials() {
     final name = user.fullName ?? user.username ?? user.email;
     final parts = name.trim().split(RegExp(r'\s+'));
     if (parts.length >= 2) {
@@ -107,35 +69,73 @@ class ProfileScreen extends StatelessWidget {
     return name.isNotEmpty ? name[0].toUpperCase() : '?';
   }
 
-  void _showEditProfileDialog(BuildContext context, User user) {
-    showDialog(context: context, builder: (_) => _EditProfileDialog(user: user));
-  }
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isAdmin = user.role == 'ADMIN';
 
-  void _showChangePasswordDialog(BuildContext context) {
-    showDialog(context: context, builder: (_) => const _ChangePasswordDialog());
-  }
-
-  void _confirmLogout(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Đăng xuất'),
-        content: const Text('Bạn có chắc muốn đăng xuất?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Hủy'),
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [cs.primary, cs.tertiary],
+        ),
+      ),
+      padding: EdgeInsets.only(
+        top: MediaQuery.of(context).padding.top + 20,
+        bottom: 28,
+        left: 20,
+        right: 20,
+      ),
+      child: Column(
+        children: [
+          CircleAvatar(
+            radius: 44,
+            backgroundColor: Colors.white.withAlpha(50),
+            child: Text(
+              _initials(),
+              style: const TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
           ),
-          TextButton(
-            onPressed: () async {
-              final auth = context.read<AuthProvider>();
-              final navigator = Navigator.of(context);
-              navigator.pop();
-              await auth.logout();
-              navigator.pushReplacementNamed('/login');
-            },
-            child: Text('Đăng xuất',
-                style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          const SizedBox(height: 14),
+          Text(
+            user.displayName,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            user.email,
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.white.withAlpha(204),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white.withAlpha(40),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white.withAlpha(80)),
+            ),
+            child: Text(
+              isAdmin ? 'Admin' : 'Thành viên',
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),
@@ -143,7 +143,182 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-// ── Edit profile dialog ──────────────────────────────────────────────────────
+// ── Info card ──────────────────────────────────────────────────────────────────
+
+class _InfoCard extends StatelessWidget {
+  final User user;
+  const _InfoCard({required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    return Card(
+      color: cs.surfaceContainerLow,
+      child: Column(
+        children: [
+          _InfoRow(
+            icon: Icons.badge_outlined,
+            label: 'Họ tên',
+            value: user.fullName ?? '(chưa đặt)',
+            dimmed: user.fullName == null,
+          ),
+          Divider(height: 1, indent: 56, color: cs.outline.withAlpha(40)),
+          _InfoRow(
+            icon: Icons.alternate_email,
+            label: 'Tên đăng nhập',
+            value: user.username ?? '(chưa đặt)',
+            dimmed: user.username == null,
+          ),
+          Divider(height: 1, indent: 56, color: cs.outline.withAlpha(40)),
+          _InfoRow(
+            icon: Icons.email_outlined,
+            label: 'Email',
+            value: user.email,
+          ),
+          Divider(height: 1, indent: 56, color: cs.outline.withAlpha(40)),
+          ListTile(
+            leading: Icon(Icons.edit_outlined, color: cs.primary, size: 20),
+            title: Text(
+              'Chỉnh sửa thông tin',
+              style: TextStyle(
+                  color: cs.primary, fontWeight: FontWeight.w500, fontSize: 14),
+            ),
+            trailing: Icon(Icons.chevron_right, color: cs.primary),
+            onTap: () => showDialog(
+              context: context,
+              builder: (_) => _EditProfileDialog(user: user),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool dimmed;
+
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.dimmed = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: cs.onSurface.withAlpha(120)),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                    style: TextStyle(
+                        fontSize: 11,
+                        color: cs.onSurface.withAlpha(140),
+                        fontWeight: FontWeight.w500)),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: dimmed
+                        ? cs.onSurface.withAlpha(100)
+                        : cs.onSurface,
+                    fontStyle:
+                        dimmed ? FontStyle.italic : FontStyle.normal,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Settings card ──────────────────────────────────────────────────────────────
+
+class _SettingsCard extends StatelessWidget {
+  final User user;
+  const _SettingsCard({required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    return Card(
+      color: cs.surfaceContainerLow,
+      child: Column(
+        children: [
+          ListTile(
+            leading: Icon(Icons.lock_outline, color: cs.onSurface.withAlpha(180), size: 20),
+            title: const Text('Đổi mật khẩu',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showDialog(
+              context: context,
+              builder: (_) => const _ChangePasswordDialog(),
+            ),
+          ),
+          Divider(height: 1, indent: 56, color: cs.outline.withAlpha(40)),
+          ListTile(
+            leading: Icon(Icons.logout, color: cs.error, size: 20),
+            title: Text(
+              'Đăng xuất',
+              style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: cs.error),
+            ),
+            onTap: () => _confirmLogout(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmLogout(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Đăng xuất'),
+        content: const Text('Bạn có chắc muốn đăng xuất không?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: cs.error),
+            onPressed: () async {
+              final auth = ctx.read<AuthProvider>();
+              final navigator = Navigator.of(ctx);
+              navigator.pop();
+              await auth.logout();
+              navigator.pushReplacementNamed('/login');
+            },
+            child: const Text('Đăng xuất'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Edit profile dialog ────────────────────────────────────────────────────────
 
 class _EditProfileDialog extends StatefulWidget {
   final User user;
@@ -178,13 +353,18 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
     try {
       final updated = await profileApi.updateProfile(
         fullName: _nameCtrl.text.trim(),
-        username: _usernameCtrl.text.trim().isEmpty ? '' : _usernameCtrl.text.trim(),
+        username: _usernameCtrl.text.trim().isEmpty
+            ? ''
+            : _usernameCtrl.text.trim(),
       );
       if (!mounted) return;
       await context.read<AuthProvider>().updateUser(updated);
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã cập nhật thông tin')),
+        const SnackBar(
+          content: Text('Đã cập nhật thông tin'),
+          behavior: SnackBarBehavior.floating,
+        ),
       );
     } on Exception catch (e) {
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
@@ -207,24 +387,28 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
               decoration: const InputDecoration(
                 labelText: 'Họ tên',
                 border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.badge_outlined),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             TextField(
               controller: _usernameCtrl,
               autocorrect: false,
               decoration: const InputDecoration(
                 labelText: 'Tên đăng nhập',
                 border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.alternate_email),
                 helperText: 'Tối thiểu 3 ký tự',
               ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              Text(_error!,
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                      fontSize: 13)),
+              Text(
+                _error!,
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontSize: 13),
+              ),
             ],
           ],
         ),
@@ -238,8 +422,10 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
           onPressed: _isSaving ? null : _save,
           child: _isSaving
               ? const SizedBox(
-                  height: 16, width: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  height: 16,
+                  width: 16,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white))
               : const Text('Lưu'),
         ),
       ],
@@ -247,7 +433,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
   }
 }
 
-// ── Change password dialog ───────────────────────────────────────────────────
+// ── Change password dialog ─────────────────────────────────────────────────────
 
 class _ChangePasswordDialog extends StatefulWidget {
   const _ChangePasswordDialog();
@@ -292,7 +478,10 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       if (!mounted) return;
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã đổi mật khẩu thành công')),
+        const SnackBar(
+          content: Text('Đã đổi mật khẩu thành công'),
+          behavior: SnackBarBehavior.floating,
+        ),
       );
     } on Exception catch (e) {
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
@@ -301,7 +490,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
     }
   }
 
-  Widget _passwordField(
+  Widget _pwField(
       TextEditingController ctrl, String label, bool obscure, VoidCallback toggle) {
     return TextField(
       controller: ctrl,
@@ -310,7 +499,9 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
         labelText: label,
         border: const OutlineInputBorder(),
         suffixIcon: IconButton(
-          icon: Icon(obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+          icon: Icon(obscure
+              ? Icons.visibility_off_outlined
+              : Icons.visibility_outlined),
           onPressed: toggle,
         ),
       ),
@@ -325,13 +516,13 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _passwordField(_currentCtrl, 'Mật khẩu hiện tại', _obscureCurrent,
+            _pwField(_currentCtrl, 'Mật khẩu hiện tại', _obscureCurrent,
                 () => setState(() => _obscureCurrent = !_obscureCurrent)),
-            const SizedBox(height: 12),
-            _passwordField(_newCtrl, 'Mật khẩu mới', _obscureNew,
+            const SizedBox(height: 14),
+            _pwField(_newCtrl, 'Mật khẩu mới', _obscureNew,
                 () => setState(() => _obscureNew = !_obscureNew)),
-            const SizedBox(height: 12),
-            _passwordField(_confirmCtrl, 'Xác nhận mật khẩu mới', _obscureConfirm,
+            const SizedBox(height: 14),
+            _pwField(_confirmCtrl, 'Xác nhận mật khẩu mới', _obscureConfirm,
                 () => setState(() => _obscureConfirm = !_obscureConfirm)),
             if (_error != null) ...[
               const SizedBox(height: 10),
@@ -352,8 +543,10 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
           onPressed: _isSaving ? null : _save,
           child: _isSaving
               ? const SizedBox(
-                  height: 16, width: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  height: 16,
+                  width: 16,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white))
               : const Text('Xác nhận'),
         ),
       ],
@@ -361,79 +554,21 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   }
 }
 
-// ── Helper widgets ───────────────────────────────────────────────────────────
+// ── Helpers ────────────────────────────────────────────────────────────────────
 
-class _SectionHeader extends StatelessWidget {
+class _SectionLabel extends StatelessWidget {
   final String title;
-  const _SectionHeader(this.title);
+  const _SectionLabel(this.title);
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: title.isEmpty
-          ? const Divider(height: 1)
-          : Text(
-              title.toUpperCase(),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.8,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
-    );
-  }
-}
-
-class _InfoTile extends StatelessWidget {
-  final String label;
-  final String value;
-  const _InfoTile({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(label,
-                style: TextStyle(
-                    fontSize: 13,
-                    color: Theme.of(context).colorScheme.onSurface.withAlpha(153))),
-          ),
-          Expanded(
-            child: Text(value, style: const TextStyle(fontSize: 14)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RoleBadge extends StatelessWidget {
-  final String role;
-  const _RoleBadge(this.role);
-
-  @override
-  Widget build(BuildContext context) {
-    final isAdmin = role == 'ADMIN';
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: isAdmin ? cs.primaryContainer : cs.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        isAdmin ? 'Admin' : 'Thành viên',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: isAdmin ? cs.onPrimaryContainer : cs.onSecondaryContainer,
-        ),
+    return Text(
+      title.toUpperCase(),
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.8,
+        color: Theme.of(context).colorScheme.primary,
       ),
     );
   }
