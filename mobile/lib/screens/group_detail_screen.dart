@@ -84,37 +84,41 @@ class _GroupDetailScreenState extends State<GroupDetailScreen>
 
   Future<void> _renameGroup() async {
     final ctrl = TextEditingController(text: _group!.name);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Đổi tên nhóm'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Tên nhóm',
-            border: OutlineInputBorder(),
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Đổi tên nhóm'),
+          content: TextField(
+            controller: ctrl,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Tên nhóm',
+              border: OutlineInputBorder(),
+            ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Lưu'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Lưu'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && ctrl.text.trim().isNotEmpty && mounted) {
-      try {
-        final updated = await groupsApi.updateGroup(_groupId!, ctrl.text.trim());
-        setState(() => _group = updated);
-      } on Exception {
-        if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('Đổi tên thất bại.')));
+      );
+      if (ok == true && ctrl.text.trim().isNotEmpty && mounted) {
+        try {
+          final updated = await groupsApi.updateGroup(_groupId!, ctrl.text.trim());
+          setState(() => _group = updated);
+        } on Exception {
+          if (mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text('Đổi tên thất bại.')));
+          }
         }
       }
+    } finally {
+      ctrl.dispose();
     }
   }
 
@@ -184,7 +188,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen>
   Future<void> _showCreateEventDialog() async {
     final nameCtrl = TextEditingController();
     final dateCtrl = TextEditingController();
-
+    try {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -249,6 +253,10 @@ class _GroupDetailScreenState extends State<GroupDetailScreen>
         }
       }
     }
+    } finally {
+      nameCtrl.dispose();
+      dateCtrl.dispose();
+    }
   }
 
   Future<void> _deleteEvent(MusicEvent ev) async {
@@ -284,6 +292,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen>
 
   Future<void> _showAddSongDialog() async {
     final searchCtrl = TextEditingController();
+    try {
     List<Song> results = [];
     bool searching = false;
 
@@ -405,6 +414,9 @@ class _GroupDetailScreenState extends State<GroupDetailScreen>
         ),
       ),
     );
+    } finally {
+      searchCtrl.dispose();
+    }
   }
 
   Future<void> _removeSongFromGroup(Song song) async {
