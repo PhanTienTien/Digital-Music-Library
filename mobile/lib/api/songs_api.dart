@@ -65,6 +65,22 @@ class SongsApi {
     return Song.fromJson(res.data as Map<String, dynamic>);
   }
 
+  Future<void> recordHistory(int songId) async {
+    try {
+      await dio.post('/songs/$songId/history');
+    } catch (_) {
+      // fire-and-forget — history recording failure should never surface to the user
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getHistory({int limit = 50}) async {
+    final res = await dio.get<List<dynamic>>(
+      '/history',
+      queryParameters: {'limit': limit},
+    );
+    return (res.data ?? []).cast<Map<String, dynamic>>();
+  }
+
   // Tải bytes của file (PDF/MP3) — JWT được gắn tự động qua interceptor
   Future<Uint8List> downloadFile(String urlPath) async {
     // urlPath ví dụ: /api/files/songs/1/file.pdf

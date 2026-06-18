@@ -14,7 +14,7 @@ class AuthApi {
   Future<AuthResponse> login(String identifier, String password) async {
     try {
       final res = await dio.post<Map<String, dynamic>>('/auth/login', data: {
-        'username': identifier, // backend LoginRequest.username nhận email HOẶC alias
+        'username': identifier,
         'password': password,
       });
       final data = res.data!;
@@ -33,6 +33,32 @@ class AuthApi {
         throw Exception('Không kết nối được server. Kiểm tra mạng.');
       }
       throw Exception('Đăng nhập thất bại. Vui lòng thử lại.');
+    }
+  }
+
+  /// Tự đăng ký tài khoản thành viên (MEMBER role) — dùng trên mobile
+  Future<void> register({
+    required String email,
+    required String password,
+    String? fullName,
+  }) async {
+    try {
+      await dio.post('/auth/register', data: {
+        'email': email,
+        'password': password,
+        if (fullName != null && fullName.isNotEmpty) 'fullName': fullName,
+      });
+    } on DioException catch (e) {
+      final msg = e.response?.data?['message'] as String?;
+      if (msg != null) throw Exception(msg);
+      final status = e.response?.statusCode;
+      if (status == 400) throw Exception('Thông tin đăng ký không hợp lệ.');
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.connectionError) {
+        throw Exception('Không kết nối được server. Kiểm tra mạng.');
+      }
+      throw Exception('Đăng ký thất bại. Vui lòng thử lại.');
     }
   }
 }
