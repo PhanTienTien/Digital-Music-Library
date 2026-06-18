@@ -21,9 +21,6 @@ public class AuthService {
 
     // Public self-registration for web admin panel — always creates ADMIN role
     public UserResponse signup(RegisterRequest request) {
-        if (request.getEmail() == null || request.getEmail().isBlank()) {
-            throw new IllegalArgumentException("Email là bắt buộc để đăng ký");
-        }
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new IllegalArgumentException("Email đã được sử dụng: " + request.getEmail());
         }
@@ -32,6 +29,21 @@ public class AuthService {
                 .password(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName())
                 .role(Role.ADMIN)
+                .build();
+        userRepository.save(user);
+        return toUserResponse(user);
+    }
+
+    // Public self-registration for mobile members — always creates MEMBER role
+    public UserResponse registerMember(RegisterRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new IllegalArgumentException("Email đã được sử dụng: " + request.getEmail());
+        }
+        User user = User.builder()
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .fullName(request.getFullName())
+                .role(Role.MEMBER)
                 .build();
         userRepository.save(user);
         return toUserResponse(user);

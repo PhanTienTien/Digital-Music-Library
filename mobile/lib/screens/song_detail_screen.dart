@@ -60,6 +60,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
     try {
       final song = await songsApi.getById(id);
       final favorited = await songsApi.isFavorited(id);
+      songsApi.recordHistory(id); // fire-and-forget
       if (mounted) {
         setState(() {
           _song = song;

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
 import 'screens/song_detail_screen.dart';
 import 'screens/pdf_viewer_screen.dart';
 import 'screens/group_detail_screen.dart';
@@ -32,6 +33,7 @@ class MusicLibraryApp extends StatelessWidget {
       home: const _Splash(),
       routes: {
         '/login':         (_) => const LoginScreen(),
+        '/register':      (_) => const RegisterScreen(),
         '/home':          (_) => const HomeShell(),
         '/songs/detail':  (_) => const SongDetailScreen(),
         '/pdf-viewer':    (_) => const PdfViewerScreen(),

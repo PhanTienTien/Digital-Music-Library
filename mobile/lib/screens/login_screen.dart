@@ -32,7 +32,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _passwordCtrl.text,
     );
     if (ok && mounted) {
-      Navigator.pushReplacementNamed(context, '/songs');
+      Navigator.pushReplacementNamed(context, '/home');
     }
   }
 
@@ -175,6 +175,31 @@ class _LoginScreenState extends State<LoginScreen> {
                               'Đăng nhập',
                               style: TextStyle(fontSize: 15),
                             ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Register link
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Chưa có tài khoản? ',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: cs.onSurface.withAlpha(153),
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () =>
+                              Navigator.pushNamed(context, '/register'),
+                          child: Text(
+                            'Đăng ký',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: cs.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
