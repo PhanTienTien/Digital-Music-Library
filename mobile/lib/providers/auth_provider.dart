@@ -55,6 +55,12 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> updateUser(User user) async {
+    _user = user;
+    await _storage.write(key: AppConstants.userKey, value: jsonEncode(user.toJson()));
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     await _clearStorage();
     _user = null;

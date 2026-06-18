@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'songs_screen.dart';
 import 'groups_screen.dart';
 import 'favorites_screen.dart';
+import 'profile_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -17,6 +18,7 @@ class _HomeShellState extends State<HomeShell> {
     SongsScreen(),
     GroupsScreen(),
     FavoritesScreen(),
+    ProfileScreen(),
   ];
 
   @override
@@ -41,6 +43,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.favorite_outline),
             activeIcon: Icon(Icons.favorite),
             label: 'Yêu thích',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            activeIcon: Icon(Icons.person),
+            label: 'Tài khoản',
           ),
         ],
       ),
