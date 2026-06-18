@@ -37,39 +37,6 @@ public class AuthService {
         return toUserResponse(user);
     }
 
-    // ADMIN-only: create member accounts — email required, username is optional login alias
-    public UserResponse register(RegisterRequest request) {
-        if (request.getEmail() == null || request.getEmail().isBlank()) {
-            throw new IllegalArgumentException("Email là bắt buộc");
-        }
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Email đã được sử dụng: " + request.getEmail());
-        }
-        if (request.getUsername() != null && !request.getUsername().isBlank()
-                && userRepository.existsByUsername(request.getUsername())) {
-            throw new IllegalArgumentException("Tên đăng nhập đã được sử dụng: " + request.getUsername());
-        }
-        Role role;
-        try {
-            role = (request.getRole() != null && !request.getRole().isBlank())
-                    ? Role.valueOf(request.getRole().toUpperCase())
-                    : Role.MEMBER;
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Vai trò không hợp lệ: " + request.getRole());
-        }
-        String usernameVal = (request.getUsername() != null && !request.getUsername().isBlank())
-                ? request.getUsername() : null;
-        User user = User.builder()
-                .email(request.getEmail())
-                .username(usernameVal)
-                .password(passwordEncoder.encode(request.getPassword()))
-                .fullName(request.getFullName())
-                .role(role)
-                .build();
-        userRepository.save(user);
-        return toUserResponse(user);
-    }
-
     // Login with email OR username
     public AuthResponse login(LoginRequest request) {
         authenticationManager.authenticate(
