@@ -1,18 +1,12 @@
 import { useEffect, useState } from 'react'
 import { usersApi } from '@/api/users'
-import type { UserItem, CreateUserRequest } from '@/types/user'
+import type { UserItem } from '@/types/user'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
-import { UserPlus, Trash2 } from 'lucide-react'
-
-const emptyForm: CreateUserRequest = { email: '', username: '', password: '', fullName: '', role: 'MEMBER' }
+import { Trash2 } from 'lucide-react'
 
 export function UsersPage() {
   const { user: currentUser } = useAuth()
@@ -20,11 +14,6 @@ export function UsersPage() {
 
   const [users, setUsers] = useState<UserItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
-
-  const [createOpen, setCreateOpen] = useState(false)
-  const [form, setForm] = useState<CreateUserRequest>(emptyForm)
-  const [formError, setFormError] = useState<string | null>(null)
-  const [isSaving, setIsSaving] = useState(false)
 
   const [deleteTarget, setDeleteTarget] = useState<UserItem | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -40,25 +29,7 @@ export function UsersPage() {
     }
   }
 
-  useEffect(() => { load() }, [])
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setFormError(null)
-    setIsSaving(true)
-    try {
-      const created = await usersApi.create(form)
-      setUsers((prev) => [...prev, created])
-      setCreateOpen(false)
-      setForm(emptyForm)
-      toast({ title: 'Đã tạo tài khoản', description: `${created.email} (${created.role})` })
-    } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
-      setFormError(msg ?? 'Tạo tài khoản thất bại')
-    } finally {
-      setIsSaving(false)
-    }
-  }
+  useEffect(() => { load() }, []) // eslint-disable-line
 
   const handleDelete = async () => {
     if (!deleteTarget) return
@@ -82,15 +53,9 @@ export function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Thành viên</h1>
-          <p className="text-sm text-muted-foreground">Quản lý tài khoản trong ban nhạc</p>
-        </div>
-        <Button onClick={() => { setForm(emptyForm); setFormError(null); setCreateOpen(true) }}>
-          <UserPlus className="mr-2 h-4 w-4" />
-          Tạo tài khoản thành viên
-        </Button>
+      <div>
+        <h1 className="text-2xl font-bold">Thành viên</h1>
+        <p className="text-sm text-muted-foreground">Quản lý tài khoản trong ban nhạc</p>
       </div>
 
       {isLoading ? (
@@ -144,82 +109,6 @@ export function UsersPage() {
         </div>
       )}
 
-      {/* Create mobile member dialog */}
-      <Dialog open={createOpen} onOpenChange={(v) => !isSaving && setCreateOpen(v)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Tạo tài khoản thành viên</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4 pt-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="fullName">Họ tên</Label>
-              <Input
-                id="fullName"
-                value={form.fullName ?? ''}
-                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                placeholder="Nguyễn Văn A"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="email">Email <span className="text-destructive">*</span></Label>
-              <Input
-                id="email"
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="member@example.com"
-                required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="username">Tên đăng nhập (tùy chọn)</Label>
-              <Input
-                id="username"
-                type="text"
-                value={form.username ?? ''}
-                onChange={(e) => setForm({ ...form, username: e.target.value })}
-                placeholder="trumpet1"
-              />
-              <p className="text-xs text-muted-foreground">Alias đăng nhập thay thế email trên app</p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="password">Mật khẩu <span className="text-destructive">*</span></Label>
-              <Input
-                id="password"
-                type="password"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                placeholder="Ít nhất 6 ký tự"
-                minLength={6}
-                required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Vai trò</Label>
-              <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v as 'ADMIN' | 'MEMBER' })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="MEMBER">Thành viên</SelectItem>
-                  <SelectItem value="ADMIN">Ca trưởng (Admin)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {formError && <p className="text-sm text-destructive">{formError}</p>}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} disabled={isSaving}>
-                Hủy
-              </Button>
-              <Button type="submit" disabled={isSaving}>
-                {isSaving ? 'Đang tạo...' : 'Tạo tài khoản'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete confirm */}
       <ConfirmDialog
         open={!!deleteTarget}
         title="Xóa tài khoản"

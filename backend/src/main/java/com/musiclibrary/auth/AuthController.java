@@ -20,16 +20,9 @@ public class AuthController {
 
     private final AuthService authService;
 
-    // Public self-registration for web admin users (email-based, ADMIN role)
     @PostMapping("/signup")
     public ResponseEntity<UserResponse> signup(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.signup(request));
-    }
-
-    // ADMIN only — create mobile member accounts (username-based)
-    @PostMapping("/register")
-    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
     }
 
     @PostMapping("/login")
