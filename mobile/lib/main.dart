@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
+import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
-import 'screens/songs_screen.dart';
 import 'screens/song_detail_screen.dart';
 import 'screens/pdf_viewer_screen.dart';
+import 'screens/group_detail_screen.dart';
+import 'screens/event_detail_screen.dart';
 
 void main() {
   runApp(
@@ -29,10 +31,12 @@ class MusicLibraryApp extends StatelessWidget {
       ),
       home: const _Splash(),
       routes: {
-        '/login': (_) => const LoginScreen(),
-        '/songs': (_) => const SongsScreen(),
-        '/songs/detail': (_) => const SongDetailScreen(),
-        '/pdf-viewer': (_) => const PdfViewerScreen(),
+        '/login':         (_) => const LoginScreen(),
+        '/home':          (_) => const HomeShell(),
+        '/songs/detail':  (_) => const SongDetailScreen(),
+        '/pdf-viewer':    (_) => const PdfViewerScreen(),
+        '/groups/detail': (_) => const GroupDetailScreen(),
+        '/events/detail': (_) => const EventDetailScreen(),
       },
     );
   }
@@ -58,7 +62,7 @@ class _SplashState extends State<_Splash> {
     if (!mounted) return;
     Navigator.pushReplacementNamed(
       context,
-      auth.isLoggedIn ? '/songs' : '/login',
+      auth.isLoggedIn ? '/home' : '/login',
     );
   }
 

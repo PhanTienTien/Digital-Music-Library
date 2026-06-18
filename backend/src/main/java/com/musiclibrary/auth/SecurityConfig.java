@@ -46,6 +46,10 @@ public class SecurityConfig {
                 .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register").hasRole("ADMIN")
                 .requestMatchers("/api/users/**").hasRole("ADMIN")
+                // Favorites — must come before the broad ADMIN-only /api/songs/** rules
+                .requestMatchers(HttpMethod.POST, "/api/songs/*/favorite").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/api/songs/*/favorite").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/favorites").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/songs/**", "/api/files/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/songs").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/songs/**").hasRole("ADMIN")

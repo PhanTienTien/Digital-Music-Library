@@ -1,0 +1,50 @@
+package com.musiclibrary.favorite;
+
+import com.musiclibrary.auth.User;
+import com.musiclibrary.common.exception.ResourceNotFoundException;
+import com.musiclibrary.favorite.dto.FavoriteItemResponse;
+import com.musiclibrary.song.Song;
+import com.musiclibrary.song.SongRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class FavoriteService {
+
+    private final FavoriteRepository favoriteRepository;
+    private final SongRepository songRepository;
+
+    public boolean isFavorited(Long songId, User user) {
+        return favoriteRepository.existsByUserIdAndSongId(user.getId(), songId);
+    }
+
+    @Transactional
+    public void add(Long songId, User user) {
+        if (favoriteRepository.existsByUserIdAndSongId(user.getId(), songId)) return;
+        Song song = songRepository.findById(songId)
+                .orElseThrow(() -> new ResourceNotFoundException("Song", songId));
+        favoriteRepository.save(Favorite.builder().user(user).song(song).build());
+    }
+
+    @Transactional
+    public void remove(Long songId, User user) {
+        favoriteRepository.deleteByUserIdAndSongId(user.getId(), songId);
+    }
+
+    public Page<FavoriteItemResponse> getFavorites(User user, Pageable pageable) {
+        return favoriteRepository.findByUserIdOrderByCreatedAtDesc(user.getId(), pageable)
+                .map(f -> new FavoriteItemResponse(
+                        f.getSong().getId(),
+                        f.getSong().getTitle(),
+                        f.getSong().getComposer(),
+                        f.getSong().getKeySig(),
+                        f.getSong().getCategory(),
+                        f.getCreatedAt()
+                ));
+    }
+}
