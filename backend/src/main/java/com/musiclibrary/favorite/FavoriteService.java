@@ -46,14 +46,16 @@ public class FavoriteService {
     }
 
     public Page<FavoriteItemResponse> getFavorites(User user, Pageable pageable) {
-        return favoriteRepository.findByUserIdOrderByCreatedAtDesc(user.getId(), pageable)
-                .map(f -> new FavoriteItemResponse(
-                        f.getSong().getId(),
-                        f.getSong().getTitle(),
-                        f.getSong().getComposer(),
-                        f.getSong().getKeySig(),
-                        f.getSong().getCategory(),
-                        f.getCreatedAt()
-                ));
+        Page<Favorite> page = user.getRole() == Role.MEMBER
+                ? favoriteRepository.findByUserIdInGroupsOrderByCreatedAtDesc(user.getId(), pageable)
+                : favoriteRepository.findByUserIdOrderByCreatedAtDesc(user.getId(), pageable);
+        return page.map(f -> new FavoriteItemResponse(
+                f.getSong().getId(),
+                f.getSong().getTitle(),
+                f.getSong().getComposer(),
+                f.getSong().getKeySig(),
+                f.getSong().getCategory(),
+                f.getCreatedAt()
+        ));
     }
 }
