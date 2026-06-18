@@ -1,5 +1,6 @@
 package com.musiclibrary.history;
 
+import com.musiclibrary.auth.Role;
 import com.musiclibrary.auth.User;
 import com.musiclibrary.common.exception.ResourceNotFoundException;
 import com.musiclibrary.history.dto.SongHistoryResponse;
@@ -27,8 +28,10 @@ public class SongHistoryService {
     }
 
     public List<SongHistoryResponse> getRecent(User user, int limit) {
-        return historyRepository.findRecentDistinctByUserId(user.getId(), limit)
-                .stream()
+        List<SongHistory> rows = user.getRole() == Role.MEMBER
+                ? historyRepository.findRecentDistinctByUserIdInGroups(user.getId(), limit)
+                : historyRepository.findRecentDistinctByUserId(user.getId(), limit);
+        return rows.stream()
                 .map(h -> new SongHistoryResponse(
                         h.getSong().getId(),
                         h.getSong().getTitle(),

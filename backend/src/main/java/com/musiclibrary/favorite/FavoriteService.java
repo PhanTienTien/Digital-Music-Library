@@ -1,8 +1,10 @@
 package com.musiclibrary.favorite;
 
+import com.musiclibrary.auth.Role;
 import com.musiclibrary.auth.User;
 import com.musiclibrary.common.exception.ResourceNotFoundException;
 import com.musiclibrary.favorite.dto.FavoriteItemResponse;
+import com.musiclibrary.group.GroupSongRepository;
 import com.musiclibrary.song.Song;
 import com.musiclibrary.song.SongRepository;
 import lombok.RequiredArgsConstructor;
@@ -18,13 +20,20 @@ public class FavoriteService {
 
     private final FavoriteRepository favoriteRepository;
     private final SongRepository songRepository;
+    private final GroupSongRepository groupSongRepository;
 
     public boolean isFavorited(Long songId, User user) {
+        if (user.getRole() == Role.MEMBER && !groupSongRepository.existsBySongIdAndUserId(songId, user.getId())) {
+            throw new ResourceNotFoundException("Song", songId);
+        }
         return favoriteRepository.existsByUserIdAndSongId(user.getId(), songId);
     }
 
     @Transactional
     public void add(Long songId, User user) {
+        if (user.getRole() == Role.MEMBER && !groupSongRepository.existsBySongIdAndUserId(songId, user.getId())) {
+            throw new ResourceNotFoundException("Song", songId);
+        }
         if (favoriteRepository.existsByUserIdAndSongId(user.getId(), songId)) return;
         Song song = songRepository.findById(songId)
                 .orElseThrow(() -> new ResourceNotFoundException("Song", songId));
