@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { UserPlus, Trash2 } from 'lucide-react'
 
-const emptyForm: CreateUserRequest = { username: '', password: '', fullName: '', role: 'MEMBER' }
+const emptyForm: CreateUserRequest = { email: '', username: '', password: '', fullName: '', role: 'MEMBER' }
 
 export function UsersPage() {
   const { user: currentUser } = useAuth()
@@ -51,7 +51,7 @@ export function UsersPage() {
       setUsers((prev) => [...prev, created])
       setCreateOpen(false)
       setForm(emptyForm)
-      toast({ title: 'Đã tạo tài khoản', description: `${created.username} (${created.role})` })
+      toast({ title: 'Đã tạo tài khoản', description: `${created.email} (${created.role})` })
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
       setFormError(msg ?? 'Tạo tài khoản thất bại')
@@ -66,7 +66,7 @@ export function UsersPage() {
     try {
       await usersApi.delete(deleteTarget.id)
       setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id))
-      toast({ title: 'Đã xóa tài khoản', description: deleteTarget.email ?? deleteTarget.username ?? '' })
+      toast({ title: 'Đã xóa tài khoản', description: deleteTarget.email })
       setDeleteTarget(null)
     } catch {
       toast({ title: 'Lỗi', description: 'Không thể xóa tài khoản', variant: 'destructive' })
@@ -78,7 +78,7 @@ export function UsersPage() {
   const formatDate = (iso: string) =>
     new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
-  const displayId = (u: UserItem) => u.email ?? u.username ?? '—'
+  const displayId = (u: UserItem) => u.email
 
   return (
     <div className="space-y-6">
@@ -161,16 +161,26 @@ export function UsersPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="username">Tên đăng nhập <span className="text-destructive">*</span></Label>
+              <Label htmlFor="email">Email <span className="text-destructive">*</span></Label>
+              <Input
+                id="email"
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                placeholder="member@example.com"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="username">Tên đăng nhập (tùy chọn)</Label>
               <Input
                 id="username"
                 type="text"
-                value={form.username}
+                value={form.username ?? ''}
                 onChange={(e) => setForm({ ...form, username: e.target.value })}
                 placeholder="trumpet1"
-                required
               />
-              <p className="text-xs text-muted-foreground">Thành viên dùng tên này để đăng nhập trên app</p>
+              <p className="text-xs text-muted-foreground">Alias đăng nhập thay thế email trên app</p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Mật khẩu <span className="text-destructive">*</span></Label>
