@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, Check, ChevronRight, ClipboardCopy, Pencil, Plus,
@@ -407,18 +407,32 @@ function SongsTab({
   const [searchResults, setSearchResults] = useState<Song[]>([])
   const [isSearching, setIsSearching] = useState(false)
   const [removingId, setRemovingId] = useState<number | null>(null)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const handleSearch = async () => {
-    if (!query.trim()) return
+  const loadSongs = useCallback(async (q: string) => {
     setIsSearching(true)
     try {
-      const page = await songsApi.search({ q: query.trim(), size: 30 })
+      const page = await songsApi.search({ q: q.trim(), size: 50 })
       setSearchResults(page.content)
     } catch {
-      toast({ title: 'Lỗi', description: 'Tìm kiếm thất bại', variant: 'destructive' })
+      toast({ title: 'Lỗi', description: 'Tải bài nhạc thất bại', variant: 'destructive' })
     } finally {
       setIsSearching(false)
     }
+  }, [toast])
+
+  // Load all songs when dialog opens
+  useEffect(() => {
+    if (addOpen) {
+      setQuery('')
+      loadSongs('')
+    }
+  }, [addOpen, loadSongs])
+
+  const handleQueryChange = (val: string) => {
+    setQuery(val)
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => loadSongs(val), 300)
   }
 
   const handleAddSong = async (song: Song) => {
@@ -453,7 +467,7 @@ function SongsTab({
             ? 'Thư viện nhóm chưa có bài nào.'
             : `${groupSongs.length} bài trong thư viện nhóm`}
         </p>
-        <Button size="sm" onClick={() => { setQuery(''); setSearchResults([]); setAddOpen(true) }}>
+        <Button size="sm" onClick={() => setAddOpen(true)}>
           <Plus className="mr-1.5 h-4 w-4" />
           Thêm bài
         </Button>
@@ -501,22 +515,21 @@ function SongsTab({
             <DialogTitle>Thêm bài nhạc vào nhóm</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="flex gap-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
+                className="pl-9"
                 placeholder="Tìm tên bài, tác giả..."
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                onChange={(e) => handleQueryChange(e.target.value)}
+                autoFocus
               />
-              <Button variant="outline" size="icon" onClick={handleSearch} disabled={isSearching}>
-                <Search className="h-4 w-4" />
-              </Button>
             </div>
 
-            {isSearching && <p className="py-4 text-center text-sm text-muted-foreground">Đang tìm...</p>}
-
-            {!isSearching && searchResults.length > 0 && (
-              <div className="max-h-72 overflow-y-auto rounded-md border">
+            {isSearching ? (
+              <p className="py-4 text-center text-sm text-muted-foreground">Đang tải...</p>
+            ) : searchResults.length > 0 ? (
+              <div className="max-h-80 overflow-y-auto rounded-md border">
                 {searchResults.map((s) => {
                   const inGroup = groupSongs.some((gs) => gs.id === s.id)
                   return (
@@ -524,29 +537,31 @@ function SongsTab({
                       key={s.id}
                       className={cn(
                         'flex items-center justify-between border-b px-3 py-2.5 last:border-0',
-                        inGroup ? 'opacity-50' : 'hover:bg-muted/30 cursor-pointer',
+                        inGroup
+                          ? 'opacity-50 cursor-default'
+                          : 'hover:bg-muted/30 cursor-pointer',
                       )}
                       onClick={() => !inGroup && handleAddSong(s)}
                     >
-                      <div>
-                        <p className="text-sm font-medium">{s.title}</p>
-                        {s.composer && (
-                          <p className="text-xs text-muted-foreground">{s.composer}</p>
-                        )}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{s.title}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {[s.composer, s.keySig, s.category].filter(Boolean).join(' · ')}
+                        </p>
                       </div>
                       {inGroup ? (
-                        <Check className="h-4 w-4 text-green-600" />
+                        <Check className="ml-3 h-4 w-4 shrink-0 text-green-600" />
                       ) : (
-                        <Plus className="h-4 w-4 text-muted-foreground" />
+                        <Plus className="ml-3 h-4 w-4 shrink-0 text-muted-foreground" />
                       )}
                     </div>
                   )
                 })}
               </div>
-            )}
-
-            {!isSearching && searchResults.length === 0 && query && (
-              <p className="py-4 text-center text-sm text-muted-foreground">Không tìm thấy bài nào.</p>
+            ) : (
+              <p className="py-4 text-center text-sm text-muted-foreground">
+                {query ? 'Không tìm thấy bài nào.' : 'Thư viện bài nhạc trống.'}
+              </p>
             )}
           </div>
           <DialogFooter>
