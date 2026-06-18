@@ -51,6 +51,7 @@ class SongPage {
             .toList(),
         totalElements: json['totalElements'] as int,
         totalPages: json['totalPages'] as int,
-        page: json['page'] as int,
+        // Spring standard Page sends 'number'; custom endpoints (FavoriteController) send 'page'
+        page: (json['page'] ?? json['number'] ?? 0) as int,
       );
 }

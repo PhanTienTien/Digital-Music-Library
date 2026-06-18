@@ -10,6 +10,8 @@ import { DashboardPage } from '@/pages/DashboardPage'
 import { SongsPage } from '@/pages/SongsPage'
 import { SongDetailPage } from '@/pages/SongDetailPage'
 import { UsersPage } from '@/pages/UsersPage'
+import { GroupsPage } from '@/pages/GroupsPage'
+import { GroupDetailPage } from '@/pages/GroupDetailPage'
 
 export function App() {
   return (
@@ -26,6 +28,8 @@ export function App() {
               <Route path="/songs/:id" element={<SongDetailPage />} />
               <Route element={<AdminRoute />}>
                 <Route path="/users" element={<UsersPage />} />
+                <Route path="/groups" element={<GroupsPage />} />
+                <Route path="/groups/:id" element={<GroupDetailPage />} />
               </Route>
             </Route>
           </Route>
