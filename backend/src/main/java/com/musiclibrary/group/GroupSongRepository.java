@@ -11,7 +11,14 @@ public interface GroupSongRepository extends JpaRepository<GroupSong, Long> {
 
     boolean existsByGroupIdAndSongId(Long groupId, Long songId);
 
-    List<GroupSong> findByGroupIdOrderByAddedAtDesc(Long groupId);
+    @org.springframework.data.jpa.repository.Query("""
+        SELECT gs FROM GroupSong gs
+        JOIN FETCH gs.song
+        WHERE gs.group.id = :groupId
+        ORDER BY gs.addedAt DESC
+        """)
+    List<GroupSong> findByGroupIdOrderByAddedAtDesc(
+            @org.springframework.data.repository.query.Param("groupId") Long groupId);
 
     void deleteByGroupIdAndSongId(Long groupId, Long songId);
 
