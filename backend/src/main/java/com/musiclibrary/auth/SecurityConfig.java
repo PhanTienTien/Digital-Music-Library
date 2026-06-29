@@ -59,7 +59,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/songs/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/songs/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/attachments/**").hasRole("ADMIN")
-                // Groups and events: membership/admin checks are enforced in the service layer
+                // Groups: creation restricted to system ADMIN; join and read-level ops are authenticated-only
+                // POST /api/groups/join must be listed first (more specific) before the ADMIN-only POST rule
+                .requestMatchers(HttpMethod.POST, "/api/groups/join").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/groups").hasRole("ADMIN")
+                // Remaining group/event endpoints: membership/admin checks enforced in the service layer
                 .requestMatchers("/api/groups/**").authenticated()
                 .anyRequest().authenticated()
             )

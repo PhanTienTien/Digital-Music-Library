@@ -52,6 +52,9 @@ public class GroupService {
 
     @Transactional
     public GroupResponse create(GroupRequest request, User currentUser) {
+        if (currentUser.getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("Chỉ admin mới có thể tạo nhóm");
+        }
         Group group = Group.builder()
                 .name(request.getName())
                 .inviteCode(generateUniqueInviteCode())
