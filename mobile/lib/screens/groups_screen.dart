@@ -55,6 +55,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
   }
 
   void _showActionSheet() {
+    final isAdmin = context.read<AuthProvider>().user?.isAdmin ?? false;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -76,22 +77,24 @@ class _GroupsScreenState extends State<GroupsScreen> {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(10),
+              if (isAdmin) ...[
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(Icons.add_rounded,
+                        color: Theme.of(context).colorScheme.onPrimaryContainer),
                   ),
-                  child: Icon(Icons.add_rounded,
-                      color: Theme.of(context).colorScheme.onPrimaryContainer),
+                  title: const Text('Tạo nhóm mới',
+                      style: TextStyle(fontWeight: FontWeight.w500)),
+                  subtitle: const Text('Bạn sẽ là ca trưởng của nhóm'),
+                  onTap: () { Navigator.pop(context); _showCreateDialog(); },
                 ),
-                title: const Text('Tạo nhóm mới',
-                    style: TextStyle(fontWeight: FontWeight.w500)),
-                subtitle: const Text('Bạn sẽ là ca trưởng của nhóm'),
-                onTap: () { Navigator.pop(context); _showCreateDialog(); },
-              ),
-              const Divider(indent: 70),
+                const Divider(indent: 70),
+              ],
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
@@ -116,112 +119,124 @@ class _GroupsScreenState extends State<GroupsScreen> {
     );
   }
 
-  void _showCreateDialog() {
+  Future<void> _showCreateDialog() async {
     final ctrl = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Tạo nhóm mới'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Tên nhóm',
-            border: OutlineInputBorder(),
-            prefixIcon: Icon(Icons.group_outlined),
+    try {
+      await showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Tạo nhóm mới'),
+          content: TextField(
+            controller: ctrl,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Tên nhóm',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.group_outlined),
+            ),
           ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
-          FilledButton(
-            onPressed: () async {
-              final name = ctrl.text.trim();
-              if (name.isEmpty) return;
-              Navigator.pop(ctx);
-              try {
-                final group = await groupsApi.createGroup(name);
-                setState(() => _groups = [group, ..._groups]);
-              } on Exception {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Tạo nhóm thất bại.'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
+            FilledButton(
+              onPressed: () async {
+                final name = ctrl.text.trim();
+                if (name.isEmpty) return;
+                Navigator.pop(ctx);
+                try {
+                  final group = await groupsApi.createGroup(name);
+                  if (mounted) setState(() => _groups = [group, ..._groups]);
+                } on Exception {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Tạo nhóm thất bại.'),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
                 }
-              }
-            },
-            child: const Text('Tạo'),
-          ),
-        ],
-      ),
-    );
+              },
+              child: const Text('Tạo'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      ctrl.dispose();
+    }
   }
 
-  void _showJoinDialog() {
+  Future<void> _showJoinDialog() async {
     final ctrl = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Tham gia nhóm'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
-            labelText: 'Mã mời',
-            border: OutlineInputBorder(),
-            prefixIcon: Icon(Icons.vpn_key_outlined),
-            helperText: 'Ví dụ: A3B7X2',
+    try {
+      await showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Tham gia nhóm'),
+          content: TextField(
+            controller: ctrl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(
+              labelText: 'Mã mời',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.vpn_key_outlined),
+              helperText: 'Ví dụ: A3B7X2',
+            ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
+            FilledButton(
+              onPressed: () async {
+                final code = ctrl.text.trim();
+                if (code.isEmpty) return;
+                Navigator.pop(ctx);
+                try {
+                  final group = await groupsApi.joinGroup(code);
+                  if (mounted) {
+                    setState(() => _groups = [group, ..._groups]);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Đã tham gia nhóm "${group.name}"'),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                } on Exception catch (e) {
+                  if (mounted) {
+                    final msg = e.toString().contains('thành viên')
+                        ? 'Bạn đã là thành viên của nhóm này.'
+                        : 'Mã mời không hợp lệ.';
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(msg),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Tham gia'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
-          FilledButton(
-            onPressed: () async {
-              final code = ctrl.text.trim();
-              if (code.isEmpty) return;
-              Navigator.pop(ctx);
-              try {
-                final group = await groupsApi.joinGroup(code);
-                setState(() => _groups = [group, ..._groups]);
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Đã tham gia nhóm "${group.name}"'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                }
-              } on Exception {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Mã mời không hợp lệ.'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Tham gia'),
-          ),
-        ],
-      ),
-    );
+      );
+    } finally {
+      ctrl.dispose();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final isAdmin = context.watch<AuthProvider>().user?.isAdmin ?? false;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Nhóm')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showActionSheet,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Tạo / Tham gia'),
+        onPressed: isAdmin ? _showActionSheet : _showJoinDialog,
+        icon: Icon(isAdmin ? Icons.add_rounded : Icons.vpn_key_outlined),
+        label: Text(isAdmin ? 'Tạo / Tham gia' : 'Tham gia nhóm'),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
