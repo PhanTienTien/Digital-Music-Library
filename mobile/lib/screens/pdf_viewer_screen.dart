@@ -141,17 +141,21 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
               child: const SizedBox(width: 100, height: 120),
             ),
           ),
-          // Góc dưới phải — trang kế tiếp
+          // Góc dưới phải — trang kế tiếp; trang cuối → về trang đầu
           Positioned(
             right: 0,
             bottom: 0,
             child: GestureDetector(
-              onTap: _currentPage < _totalPages
-                  ? () => _controller!.nextPage(
-                        duration: const Duration(milliseconds: 250),
-                        curve: Curves.easeInOut,
-                      )
-                  : null,
+              onTap: () {
+                if (_currentPage < _totalPages) {
+                  _controller!.nextPage(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeInOut,
+                  );
+                } else {
+                  _controller!.jumpToPage(1);
+                }
+              },
               child: const SizedBox(width: 100, height: 120),
             ),
           ),
