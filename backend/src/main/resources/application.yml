@@ -49,3 +49,10 @@ app:
 
 server:
   port: 8080
+
+logging:
+  level:
+    root: INFO
+    com.musiclibrary: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web.servlet.DispatcherServlet: DEBUG
