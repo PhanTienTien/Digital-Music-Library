@@ -45,6 +45,13 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     });
   }
 
+  // Hiện overlay thoáng khi lật trang
+  void _flashOverlay() {
+    setState(() => _showOverlay = true);
+    _scheduleHide();
+  }
+
+  // Double-tap để bật/tắt overlay cố định
   void _toggleOverlay() {
     setState(() => _showOverlay = !_showOverlay);
     if (_showOverlay) _scheduleHide();
@@ -70,6 +77,28 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         });
       }
     }
+  }
+
+  void _prevPage() {
+    if (_currentPage > 1) {
+      _controller!.previousPage(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeInOut,
+      );
+      _flashOverlay();
+    }
+  }
+
+  void _nextPage() {
+    if (_currentPage < _totalPages) {
+      _controller!.nextPage(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeInOut,
+      );
+    } else {
+      _controller!.jumpToPage(1);
+    }
+    _flashOverlay();
   }
 
   @override
@@ -131,102 +160,93 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       );
     }
 
-    return GestureDetector(
-      onTap: _toggleOverlay,
-      child: Stack(
-        children: [
-          PdfView(
-            controller: _controller!,
-            onDocumentLoaded: (doc) {
-              setState(() => _totalPages = doc.pagesCount);
-            },
-            onPageChanged: (page) {
-              setState(() => _currentPage = page);
-            },
-          ),
-          // Floating top overlay — tự ẩn sau 3 giây, chạm giữa màn hình để bật/tắt
-          AnimatedOpacity(
-            opacity: _showOverlay ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 200),
-            child: IgnorePointer(
-              ignoring: !_showOverlay,
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.black54, Colors.transparent],
+    return Stack(
+      children: [
+        // PDF viewer
+        PdfView(
+          controller: _controller!,
+          onDocumentLoaded: (doc) {
+            setState(() => _totalPages = doc.pagesCount);
+          },
+          onPageChanged: (page) {
+            setState(() => _currentPage = page);
+          },
+        ),
+
+        // Vùng chạm nửa trái / nửa phải — toàn màn hình
+        if (_totalPages > 0)
+          Positioned.fill(
+            child: Row(
+              children: [
+                // Nửa trái — trang trước
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: _prevPage,
+                    onDoubleTap: _toggleOverlay,
                   ),
                 ),
-                child: SafeArea(
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back, color: Colors.white),
-                        onPressed: () => Navigator.pop(context),
+                // Nửa phải — trang kế / về đầu
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: _nextPage,
+                    onDoubleTap: _toggleOverlay,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+        // Floating overlay — tự ẩn sau 3 giây, double-tap để bật/tắt
+        AnimatedOpacity(
+          opacity: _showOverlay ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 200),
+          child: IgnorePointer(
+            ignoring: !_showOverlay,
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.black54, Colors.transparent],
+                ),
+              ),
+              child: SafeArea(
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon:
+                          const Icon(Icons.arrow_back, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    Expanded(
+                      child: Text(
+                        attachment.displayLabel,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      Expanded(
+                    ),
+                    if (_totalPages > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 16),
                         child: Text(
-                          attachment.displayLabel,
+                          '$_currentPage / $_totalPages',
                           style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          overflow: TextOverflow.ellipsis,
+                              color: Colors.white, fontSize: 14),
                         ),
                       ),
-                      if (_totalPages > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 16),
-                          child: Text(
-                            '$_currentPage / $_totalPages',
-                            style: const TextStyle(
-                                color: Colors.white, fontSize: 14),
-                          ),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
             ),
           ),
-          if (_totalPages > 0) ...[
-            // Góc dưới trái — trang trước
-            Positioned(
-              left: 0,
-              bottom: 0,
-              child: GestureDetector(
-                onTap: _currentPage > 1
-                    ? () => _controller!.previousPage(
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeInOut,
-                        )
-                    : null,
-                child: const SizedBox(width: 100, height: 120),
-              ),
-            ),
-            // Góc dưới phải — trang kế tiếp; trang cuối → về trang đầu
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: GestureDetector(
-                onTap: () {
-                  if (_currentPage < _totalPages) {
-                    _controller!.nextPage(
-                      duration: const Duration(milliseconds: 250),
-                      curve: Curves.easeInOut,
-                    );
-                  } else {
-                    _controller!.jumpToPage(1);
-                  }
-                },
-                child: const SizedBox(width: 100, height: 120),
-              ),
-            ),
-          ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
