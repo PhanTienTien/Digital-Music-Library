@@ -5,7 +5,7 @@ class AppConstants {
 
   static const String baseUrl = _isEmulator
       ? 'http://10.0.2.2:8080/api'
-      : 'http://192.168.1.7:8080/api';
+      : 'http://192.168.1.203:8080/api';
 
   static const String tokenKey = 'ml_token';
   static const String userKey  = 'ml_user';
