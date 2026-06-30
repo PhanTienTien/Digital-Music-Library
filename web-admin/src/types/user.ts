@@ -6,3 +6,11 @@ export interface UserItem {
   role: 'ADMIN' | 'MEMBER'
   createdAt: string
 }
+
+export interface CreateUserRequest {
+  email: string
+  password: string
+  role: 'ADMIN' | 'MEMBER'
+  username?: string
+  fullName?: string
+}
