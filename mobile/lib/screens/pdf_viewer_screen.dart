@@ -115,14 +115,48 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       );
     }
 
-    return PdfView(
-      controller: _controller!,
-      onDocumentLoaded: (doc) {
-        setState(() => _totalPages = doc.pagesCount);
-      },
-      onPageChanged: (page) {
-        setState(() => _currentPage = page);
-      },
+    return Stack(
+      children: [
+        PdfView(
+          controller: _controller!,
+          onDocumentLoaded: (doc) {
+            setState(() => _totalPages = doc.pagesCount);
+          },
+          onPageChanged: (page) {
+            setState(() => _currentPage = page);
+          },
+        ),
+        if (_totalPages > 0) ...[
+          // Góc dưới trái — trang trước
+          Positioned(
+            left: 0,
+            bottom: 0,
+            child: GestureDetector(
+              onTap: _currentPage > 1
+                  ? () => _controller!.previousPage(
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeInOut,
+                      )
+                  : null,
+              child: const SizedBox(width: 100, height: 120),
+            ),
+          ),
+          // Góc dưới phải — trang kế tiếp
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: GestureDetector(
+              onTap: _currentPage < _totalPages
+                  ? () => _controller!.nextPage(
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeInOut,
+                      )
+                  : null,
+              child: const SizedBox(width: 100, height: 120),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
