@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:pdfx/pdfx.dart';
 import '../api/songs_api.dart';
 import '../models/attachment.dart';
@@ -16,6 +18,15 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   String? _error;
   int _currentPage = 1;
   int _totalPages = 0;
+  bool _showOverlay = true;
+  Timer? _hideTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    _scheduleHide();
+  }
 
   @override
   void didChangeDependencies() {
@@ -25,6 +36,18 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           ModalRoute.of(context)!.settings.arguments as Attachment;
       _loadPdf(attachment);
     }
+  }
+
+  void _scheduleHide() {
+    _hideTimer?.cancel();
+    _hideTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _showOverlay = false);
+    });
+  }
+
+  void _toggleOverlay() {
+    setState(() => _showOverlay = !_showOverlay);
+    if (_showOverlay) _scheduleHide();
   }
 
   Future<void> _loadPdf(Attachment attachment) async {
@@ -51,7 +74,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
 
   @override
   void dispose() {
+    _hideTimer?.cancel();
     _controller?.dispose();
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.manual,
+      overlays: SystemUiOverlay.values,
+    );
     super.dispose();
   }
 
@@ -61,26 +89,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         ModalRoute.of(context)!.settings.arguments as Attachment;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(attachment.displayLabel),
-        actions: [
-          if (_totalPages > 0)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: Text(
-                  '$_currentPage / $_totalPages',
-                  style: const TextStyle(fontSize: 14),
-                ),
-              ),
-            ),
-        ],
-      ),
-      body: _buildBody(),
+      backgroundColor: Colors.black,
+      body: _buildBody(attachment),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(Attachment attachment) {
     if (_isLoading) {
       return const Center(
         child: Column(
@@ -88,7 +102,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           children: [
             CircularProgressIndicator(),
             SizedBox(height: 12),
-            Text('Đang tải PDF...'),
+            Text('Đang tải PDF...', style: TextStyle(color: Colors.white)),
           ],
         ),
       );
@@ -103,7 +117,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             children: [
               const Icon(Icons.error_outline, size: 48, color: Colors.red),
               const SizedBox(height: 12),
-              Text(_error!, textAlign: TextAlign.center),
+              Text(_error!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white)),
               const SizedBox(height: 16),
               OutlinedButton(
                 onPressed: () => Navigator.pop(context),
@@ -115,52 +131,102 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       );
     }
 
-    return Stack(
-      children: [
-        PdfView(
-          controller: _controller!,
-          onDocumentLoaded: (doc) {
-            setState(() => _totalPages = doc.pagesCount);
-          },
-          onPageChanged: (page) {
-            setState(() => _currentPage = page);
-          },
-        ),
-        if (_totalPages > 0) ...[
-          // Góc dưới trái — trang trước
-          Positioned(
-            left: 0,
-            bottom: 0,
-            child: GestureDetector(
-              onTap: _currentPage > 1
-                  ? () => _controller!.previousPage(
-                        duration: const Duration(milliseconds: 250),
-                        curve: Curves.easeInOut,
-                      )
-                  : null,
-              child: const SizedBox(width: 100, height: 120),
+    return GestureDetector(
+      onTap: _toggleOverlay,
+      child: Stack(
+        children: [
+          PdfView(
+            controller: _controller!,
+            onDocumentLoaded: (doc) {
+              setState(() => _totalPages = doc.pagesCount);
+            },
+            onPageChanged: (page) {
+              setState(() => _currentPage = page);
+            },
+          ),
+          // Floating top overlay — tự ẩn sau 3 giây, chạm giữa màn hình để bật/tắt
+          AnimatedOpacity(
+            opacity: _showOverlay ? 1.0 : 0.0,
+            duration: const Duration(milliseconds: 200),
+            child: IgnorePointer(
+              ignoring: !_showOverlay,
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.black54, Colors.transparent],
+                  ),
+                ),
+                child: SafeArea(
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back, color: Colors.white),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                      Expanded(
+                        child: Text(
+                          attachment.displayLabel,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (_totalPages > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 16),
+                          child: Text(
+                            '$_currentPage / $_totalPages',
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 14),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
-          // Góc dưới phải — trang kế tiếp; trang cuối → về trang đầu
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: GestureDetector(
-              onTap: () {
-                if (_currentPage < _totalPages) {
-                  _controller!.nextPage(
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeInOut,
-                  );
-                } else {
-                  _controller!.jumpToPage(1);
-                }
-              },
-              child: const SizedBox(width: 100, height: 120),
+          if (_totalPages > 0) ...[
+            // Góc dưới trái — trang trước
+            Positioned(
+              left: 0,
+              bottom: 0,
+              child: GestureDetector(
+                onTap: _currentPage > 1
+                    ? () => _controller!.previousPage(
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeInOut,
+                        )
+                    : null,
+                child: const SizedBox(width: 100, height: 120),
+              ),
             ),
-          ),
+            // Góc dưới phải — trang kế tiếp; trang cuối → về trang đầu
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: GestureDetector(
+                onTap: () {
+                  if (_currentPage < _totalPages) {
+                    _controller!.nextPage(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeInOut,
+                    );
+                  } else {
+                    _controller!.jumpToPage(1);
+                  }
+                },
+                child: const SizedBox(width: 100, height: 120),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
